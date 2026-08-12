@@ -1,0 +1,40 @@
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  function setAllCodeVisibility(show) {
+    document.querySelectorAll(".cell details.code-fold").forEach(function (details) {
+      if (show) {
+        details.open = true;
+      } else {
+        details.removeAttribute("open");
+      }
+    });
+
+    document.querySelectorAll(".cell div.sourceCode.cell-code").forEach(function (code) {
+      var fromClass = show ? "hidden" : "unhidden";
+      var toClass = show ? "unhidden" : "hidden";
+
+      if (code.classList.contains(fromClass)) {
+        code.classList.remove(fromClass);
+        code.classList.add(toClass);
+      }
+    });
+  }
+
+  var showAllCode = document.getElementById("quarto-show-all-code");
+  var hideAllCode = document.getElementById("quarto-hide-all-code");
+
+  if (showAllCode) {
+    showAllCode.addEventListener("click", function (event) {
+      event.preventDefault();
+      setAllCodeVisibility(true);
+    });
+  }
+
+  if (hideAllCode) {
+    hideAllCode.addEventListener("click", function (event) {
+      event.preventDefault();
+      setAllCodeVisibility(false);
+    });
+  }
+});
+</script>

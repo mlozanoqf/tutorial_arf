@@ -63,6 +63,7 @@ format:
     include-after-body:
       - analytics_arf.html
       - back-to-top.html
+      - code-tools-fix.html
       - progressbar.html
       - sidebar-toggle.html
       - local-navigation.html
