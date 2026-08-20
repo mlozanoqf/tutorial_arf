@@ -20,16 +20,55 @@ This is why climate credit risk belongs in a credit-risk book. A credit committe
 
 The route through the chapter is sequential. First, we define the data source and explain the scenario objects. Second, we build a global sector loan portfolio with USD 100 million of exposure. Third, we download CLIMACRED data and clean it into a credit-risk table. Fourth, we convert scenario PDs into expected loss over a five-year horizon. Fifth, we identify the sectors responsible for the incremental expected loss. Sixth, we connect the same climate credit quantities to spreads, bond prices, and CDS-style compensation. Finally, we run a simple portfolio loss simulation to show how climate-adjusted PDs change the loss distribution.
 
-```{r climate-setup, include=FALSE}
-suppressPackageStartupMessages({
-  library(dplyr)
-  library(ggplot2)
-  library(knitr)
-  library(scales)
-  library(tidyr)
-})
+::: {.callout-note}
+## Reproducing this chapter
 
-source("R/format-helpers.R")
+Run the code in this chapter from top to bottom in a new R session. The first chunk installs and loads the required packages. The data section then downloads the frozen raw NGFS/IIASA files from the public repository when they are not already available locally. The cleaning, credit calculations, figures, and simulations therefore work without cloning the repository or using hidden setup scripts.
+:::
+
+The following visible setup prepares the packages and formatting functions used throughout the chapter.
+
+```{r climate-setup}
+chapter6_user_library <- Sys.getenv("R_LIBS_USER")
+
+if (!nzchar(chapter6_user_library)) {
+  chapter6_user_library <- file.path(
+    path.expand("~"),
+    "R",
+    paste0("library-", R.version$major, ".",
+           strsplit(R.version$minor, "\\.")[[1]][1])
+  )
+}
+
+if (!dir.exists(chapter6_user_library)) {
+  dir.create(chapter6_user_library, recursive = TRUE, showWarnings = FALSE)
+}
+
+.libPaths(c(chapter6_user_library, .libPaths()))
+
+chapter6_packages <- c(
+  "dplyr", "ggplot2", "knitr", "scales", "tidyr", "httr", "jsonlite"
+)
+missing_packages <- setdiff(
+  chapter6_packages,
+  rownames(installed.packages())
+)
+
+if (length(missing_packages) > 0) {
+  install.packages(missing_packages, repos = "https://cloud.r-project.org")
+}
+
+suppressPackageStartupMessages(
+  invisible(lapply(chapter6_packages, library, character.only = TRUE))
+)
+
+fmt_num <- function(x, digits = 4) {
+  formatC(x, format = "f", digits = digits)
+}
+
+fmt_pct <- function(x, digits = 2) {
+  paste0(fmt_num(100 * x, digits), "%")
+}
 
 theme_set(theme_minimal(base_size = 12))
 
@@ -177,11 +216,11 @@ The subscript $i$ denotes the sector, $t$ the year, and $s$ the scenario. The op
 
 ## Downloading NGFS data
 
-The book uses a raw local copy of the NGFS/IIASA download. This is a reproducibility choice. A fixed input file makes the render stable, while the download script keeps the source transparent. The raw files used here are in `data/raw`, and they were created by `R/download-ngfs-climate-credit-data.R`.
+The chapter uses a frozen raw copy of the NGFS/IIASA download. This is a reproducibility choice. A fixed input file makes the results stable, while the API functions keep the original source and request transparent. If the files are not already available, the chapter downloads the frozen snapshot from the exact public-repository commit used for this edition.
 
 The download itself is still part of the learning material. The script first obtains a guest token from the IIASA manager endpoint. Then it sends a JSON query to the CLIMACRED time-series endpoint. The important lesson is that the API request is explicit. We tell the database which runs, regions, variables, years, and time slice we want.
 
-```{r climate-api-functions, eval=FALSE}
+```{r climate-api-functions}
 ngfs_database <- "IXSE_NGFS_PHASE_5_SHORT_TERM"
 ngfs_auth_url <- "https://api.manager.ece.iiasa.ac.at/legacy"
 ngfs_base_url <- "https://db1.ene.iiasa.ac.at/ngfs-phase-5-short-term-api/rest/v2.1"
@@ -254,11 +293,7 @@ ngfs_post_timeseries <- function(runs, regions, variables, years = integer()) {
 }
 ```
 
-The complete script also writes the raw responses to CSV files. A student who wants to refresh the data can run:
-
-```{r climate-download-command, eval=FALSE}
-source("R/download-ngfs-climate-credit-data.R")
-```
+The complete repository script also writes the raw responses to CSV files. A reader working from a cloned copy of the repository can refresh them with `source("R/download-ngfs-climate-credit-data.R")`. That refresh is optional because it depends on the live NGFS/IIASA service. The reproducible analysis below uses a frozen raw snapshot and downloads it automatically from the public repository.
 
 The query uses the same field names students see in the scenario explorer, namely model, scenario, region, variable, year, and value. This keeps the data-cleaning step visible. In the chapter itself, we start from the raw CSV files created by the script. The objects below document the global request used by the downloader.
 
@@ -338,18 +373,78 @@ kable(
 )
 ```
 
-The local files are a frozen copy of the API responses. They are raw in the practical sense needed for this chapter. The observations still have the original scenario code, region, variable string, unit, year, and value. The financial work begins in the next step, where we separate metrics from sectors, join the portfolio, convert percentage points into decimal PDs, and compute expected loss.
+The snapshot files are a frozen copy of the API responses. They are raw in the practical sense needed for this chapter. The observations still have the original scenario code, region, variable string, unit, year, and value. The financial work begins in the next step, where we separate metrics from sectors, join the portfolio, convert percentage points into decimal PDs, and compute expected loss.
 
 ```{r climate-download}
+climate_snapshot_commit <- "e0bd06b95c0b5354a680703a269b37618684c8c4"
+climate_snapshot_base_url <- paste0(
+  "https://raw.githubusercontent.com/mlozanoqf/tutorial_arf/",
+  climate_snapshot_commit,
+  "/data/raw/"
+)
+
+climate_raw_directory <- file.path("data", "raw")
+dir.create(climate_raw_directory, recursive = TRUE, showWarnings = FALSE)
+
+climate_snapshot_files <- c(
+  global = "ngfs_climacred_global_raw.csv",
+  daps = "ngfs_climacred_daps_raw.csv",
+  manifest = "ngfs_climacred_download_manifest.csv"
+)
+
+climate_snapshot_paths <- stats::setNames(
+  file.path(climate_raw_directory, climate_snapshot_files),
+  names(climate_snapshot_files)
+)
+
+for (file_id in names(climate_snapshot_files)) {
+  destination <- climate_snapshot_paths[[file_id]]
+
+  if (!file.exists(destination)) {
+    source_url <- paste0(
+      climate_snapshot_base_url,
+      climate_snapshot_files[[file_id]]
+    )
+
+    download_result <- try(
+      utils::download.file(
+        source_url,
+        destination,
+        mode = "wb",
+        quiet = TRUE
+      ),
+      silent = TRUE
+    )
+
+    if (inherits(download_result, "try-error") ||
+        !file.exists(destination) ||
+        file.info(destination)$size == 0) {
+      stop(
+        "The frozen NGFS file could not be downloaded: ",
+        climate_snapshot_files[[file_id]]
+      )
+    }
+  }
+}
+
 ngfs_manifest <- utils::read.csv(
-  file.path("data", "raw", "ngfs_climacred_download_manifest.csv"),
+  climate_snapshot_paths[["manifest"]],
   stringsAsFactors = FALSE
 )
 
 ngfs_raw <- utils::read.csv(
-  file.path("data", "raw", "ngfs_climacred_global_raw.csv"),
+  climate_snapshot_paths[["global"]],
   stringsAsFactors = FALSE
 )
+
+required_ngfs_columns <- c(
+  "model", "scenario", "region", "variable", "year", "value"
+)
+
+if (nrow(ngfs_raw) != 1350 ||
+    !all(required_ngfs_columns %in% names(ngfs_raw))) {
+  stop("The frozen global NGFS file does not match the expected snapshot.")
+}
 
 ngfs_manifest |>
   transmute(
@@ -466,7 +561,7 @@ The table shows the core transformation. CLIMACRED gives the baseline PD and the
 
 The financial interpretation is immediate. In the Highway to Paris scenario, high-emission sectors such as coal, gas, and oil receive large positive PD adjustments. Some sectors receive small or negative adjustments. Those sectors can still carry ordinary credit risk. Relative to the baseline path in this scenario, their sector-level credit outlook improves or deteriorates less. A risk manager would read this table as a first screening device. Which sectors need repricing, which need exposure review, and which may benefit from the transition path?
 
-```{r climate-inline-values, include=FALSE}
+```{r climate-inline-values}
 coal_hwtp_2030 <- climate_credit |>
   filter(
     scenario == "HWTP",
@@ -529,9 +624,14 @@ daps_variables <- as.vector(
 )
 
 daps_raw <- utils::read.csv(
-  file.path("data", "raw", "ngfs_climacred_daps_raw.csv"),
+  climate_snapshot_paths[["daps"]],
   stringsAsFactors = FALSE
 )
+
+if (nrow(daps_raw) != 126 ||
+    !all(required_ngfs_columns %in% names(daps_raw))) {
+  stop("The frozen DAPS file does not match the expected snapshot.")
+}
 
 daps_pd <- daps_raw |>
   tidyr::separate(

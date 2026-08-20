@@ -136,7 +136,6 @@ ggplot2::ggplot() +
   ggplot2::geom_label(
     data = tree_nodes,
     ggplot2::aes(x = x, y = y, label = node_label, fill = default_rate),
-    label.size = 0,
     linewidth = 0,
     label.padding = grid::unit(0.24, "lines"),
     size = 4,
@@ -168,7 +167,6 @@ In this fitted tree, there are `r sum(!tree_nodes$is_leaf)` split nodes and `r s
 The table below expands the same `r sum(tree_nodes$is_leaf)` leaves shown in the figure. A terminal box shows its local rule, while the full scoring rule also includes every previous rule on the path. For example, the bottom-right red leaf combines the final loan-amount condition with the previous conditions on region, grade, and income. The table stacks those inherited conditions into one row, so each row is one complete path used for prediction.
 
 ```{r}
-#| echo: false
 #| results: asis
 leaf_paths <- path.rpart(simple_tree, nodes = leaf_ids, print.it = FALSE)
 

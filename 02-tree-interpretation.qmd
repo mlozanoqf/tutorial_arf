@@ -4,6 +4,41 @@ The main risk with XGBoost is practical. The model is easier to use than to unde
 
 The first view is feature importance. XGBoost can report which encoded variables are used most often and most effectively in the ensemble.
 
+The next code extracts split importance and applicant-level score contributions from the fitted model. It also calculates the rankings quoted in the interpretation below.
+
+```{r XGBoost interpretation objects}
+xgb_importance <- xgboost::xgb.importance(
+  feature_names = colnames(xgb_train_matrix),
+  model = xgb_model
+)
+
+xgb_shap <- predict(xgb_model, newdata = xgb_test, predcontrib = TRUE)
+xgb_shap_df <- as.data.frame(xgb_shap)
+xgb_baseline_name <- intersect(
+  c("BIAS", "(Intercept)"),
+  names(xgb_shap_df)
+)[1]
+xgb_shap_no_bias <- xgb_shap_df[
+  ,
+  names(xgb_shap_df) != xgb_baseline_name,
+  drop = FALSE
+]
+
+xgb_shap_importance <- data.frame(
+  feature = names(xgb_shap_no_bias),
+  mean_abs_shap = colMeans(abs(xgb_shap_no_bias))
+) |>
+  arrange(desc(mean_abs_shap))
+
+xgb_top_gain_features <- xgb_importance |>
+  slice_max(Gain, n = 3) |>
+  pull(Feature)
+
+xgb_top_shap_features <- xgb_shap_importance |>
+  slice_max(mean_abs_shap, n = 3) |>
+  pull(feature)
+```
+
 ```{r}
 #| label: fig-xgboost-importance
 #| fig-cap: "XGBoost feature importance."
@@ -14,15 +49,6 @@ xgb_importance |>
   geom_col(fill = "steelblue") +
   labs(x = "Gain", y = "Feature") +
   theme_minimal()
-```
-
-```{r include=FALSE}
-xgb_top_gain_features <- xgb_importance |>
-  slice_max(Gain, n = 3) |>
-  pull(Feature)
-xgb_top_shap_features <- xgb_shap_importance |>
-  slice_max(mean_abs_shap, n = 3) |>
-  pull(feature)
 ```
 
 Gain measures how much a feature contributes to improving the model's splits. It tells us that the model uses that feature to reduce prediction error. In this run, the three largest Gain variables are `r paste(xgb_top_gain_features, collapse = ", ")`. That result should be read as a model-use ranking. The model is finding useful segmentation in those encoded inputs, especially for separating applicants into different predicted-risk groups. Direction and local interpretation require another tool.
@@ -56,6 +82,46 @@ This plot is closer to an explanation of prediction behavior. A high average abs
 For credit work, the useful reading is layered. Feature importance tells us where the model finds predictive structure. SHAP-style magnitudes tell us which encoded borrower or loan signals materially move predictions. The analyst still has to check whether those signals are defensible for credit decisions, stable out of sample, and acceptable under governance, fairness, and adverse-action requirements.
 
 We can make this more concrete by returning to the same first test-set applicant used in Chapter 1, whom we called John Doe. We also include the two applicants used in the XGBoost checkpoint exercise above. This makes the table a bridge between the chapter's worked examples and the final model comparison.
+
+The local explanation begins by selecting the first test-set applicant and decomposing that applicant's fitted XGBoost score into its baseline and feature contributions.
+
+```{r XGBoost John Doe explanation objects}
+john_doe_index <- 1
+
+john_xgb_contrib_raw <- as.numeric(xgb_shap_df[john_doe_index, ])
+names(john_xgb_contrib_raw) <- names(xgb_shap_df)
+john_xgb_baseline <- unname(john_xgb_contrib_raw[xgb_baseline_name])
+john_xgb_feature_contrib <- john_xgb_contrib_raw[
+  names(john_xgb_contrib_raw) != xgb_baseline_name
+]
+john_xgb_feature_sum <- sum(john_xgb_feature_contrib)
+john_xgb_score <- sum(john_xgb_contrib_raw)
+john_xgb_pd_from_score <- plogis(john_xgb_score)
+
+john_xgb_score_summary <- data.frame(
+  component = c(
+    "baseline score",
+    "sum of feature contributions",
+    "total score F_i",
+    "logistic transformation of F_i",
+    "direct XGBoost prediction"
+  ),
+  value = c(
+    john_xgb_baseline,
+    john_xgb_feature_sum,
+    john_xgb_score,
+    john_xgb_pd_from_score,
+    pred_xgb[john_doe_index]
+  )
+)
+
+john_xgb_contribution_table <- data.frame(
+  feature = names(john_xgb_feature_contrib),
+  contribution = as.numeric(john_xgb_feature_contrib)
+) |>
+  arrange(desc(abs(contribution))) |>
+  slice_head(n = 8)
+```
 
 ```{r XGBoost John Doe predictions}
 selected_prediction_indices <- c(
@@ -151,6 +217,61 @@ For this applicant, the reconstructed score is `r round(john_xgb_score, 4)`. App
 
 The third view is partial dependence. Here we change one variable at a time and average the model's predicted probability over the test set. This gives an approximate picture of how the model behaves as that variable changes, while the empirical distribution of the other variables is kept in the background.
 
+The following function performs that exercise directly. For every value on a selected grid, it replaces one test-set input, rebuilds the encoded matrix, predicts all applicants, and averages their PDs. The endpoint calculations supply the numerical interpretation after the figure.
+
+```{r XGBoost partial dependence data}
+partial_dependence <- function(variable, grid_values) {
+  data.frame(
+    variable = variable,
+    value = grid_values,
+    average_predicted_pd = sapply(grid_values, function(value) {
+      new_data <- test
+      new_data[[variable]] <- value
+      new_matrix <- model.matrix(
+        xgb_formula,
+        data = new_data
+      )[, -1, drop = FALSE]
+      mean(predict(xgb_model, newdata = new_matrix))
+    })
+  )
+}
+
+partial_dependence_data <- bind_rows(
+  partial_dependence("int", seq(
+    quantile(test$int, 0.05),
+    quantile(test$int, 0.95),
+    length.out = 40
+  )),
+  partial_dependence("income", seq(
+    quantile(test$income, 0.05),
+    quantile(test$income, 0.95),
+    length.out = 40
+  )),
+  partial_dependence("age", seq(
+    quantile(test$age, 0.05),
+    quantile(test$age, 0.95),
+    length.out = 40
+  ))
+)
+
+pd_interest <- partial_dependence_data[
+  partial_dependence_data$variable == "int",
+]
+pd_income <- partial_dependence_data[
+  partial_dependence_data$variable == "income",
+]
+pd_age <- partial_dependence_data[
+  partial_dependence_data$variable == "age",
+]
+
+pd_interest_low <- pd_interest[which.min(pd_interest$value), ]
+pd_interest_high <- pd_interest[which.max(pd_interest$value), ]
+pd_income_low <- pd_income[which.min(pd_income$value), ]
+pd_income_high <- pd_income[which.max(pd_income$value), ]
+pd_age_min_pd <- min(pd_age$average_predicted_pd)
+pd_age_max_pd <- max(pd_age$average_predicted_pd)
+```
+
 ```{r}
 #| label: fig-xgboost-partial-dependence
 #| fig-cap: "Partial dependence of XGBoost predicted default probability."
@@ -167,19 +288,6 @@ partial_dependence_data |>
   scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
   labs(x = "Variable value", y = "Average predicted default probability") +
   theme_minimal()
-```
-
-```{r include=FALSE}
-pd_interest <- partial_dependence_data[partial_dependence_data$variable == "int", ]
-pd_income <- partial_dependence_data[partial_dependence_data$variable == "income", ]
-pd_age <- partial_dependence_data[partial_dependence_data$variable == "age", ]
-
-pd_interest_low <- pd_interest[which.min(pd_interest$value), ]
-pd_interest_high <- pd_interest[which.max(pd_interest$value), ]
-pd_income_low <- pd_income[which.min(pd_income$value), ]
-pd_income_high <- pd_income[which.max(pd_income$value), ]
-pd_age_min_pd <- min(pd_age$average_predicted_pd)
-pd_age_max_pd <- max(pd_age$average_predicted_pd)
 ```
 
 Partial dependence should be read as model behavior rather than causal evidence. Changing a borrower's age, income, or interest rate in this plot shows how the fitted model's predictions move when we vary one input while averaging over the observed test set. This is useful because it makes part of the model's internal behavior visible.

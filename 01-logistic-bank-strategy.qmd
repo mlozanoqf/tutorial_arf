@@ -1,7 +1,3 @@
-```{r include=FALSE}
-source("R/logistic-models.R")
-```
-
 ## Acceptance strategy and model comparison
 
 A bank needs to understand how the bad rate changes when it accepts more or fewer applications. The previous section compared two acceptance rates, 80% and 65%. We now evaluate the same idea over a wider grid of acceptance rates.

@@ -1,8 +1,61 @@
 ## Estimating asset value and risk-neutral PD
 
-```{r merton-estimation-setup, include=FALSE}
-source("R/merton-packages.R")
-source("R/format-helpers.R")
+::: {.callout-note}
+## Reproducing this chapter
+
+Run the code in this chapter from top to bottom in a new R session. The first chunk installs any missing packages and defines the formatting functions used by the numerical explanations. All model inputs are stated in the chapter, so no local data or hidden setup scripts are required.
+:::
+
+The following visible setup prepares the packages and formatting functions used throughout the chapter.
+
+```{r merton-estimation-setup}
+chapter3_user_library <- Sys.getenv("R_LIBS_USER")
+
+if (!nzchar(chapter3_user_library)) {
+  chapter3_user_library <- file.path(
+    path.expand("~"),
+    "R",
+    paste0("library-", R.version$major, ".",
+           strsplit(R.version$minor, "\\.")[[1]][1])
+  )
+}
+
+if (!dir.exists(chapter3_user_library)) {
+  dir.create(chapter3_user_library, recursive = TRUE, showWarnings = FALSE)
+}
+
+.libPaths(c(chapter3_user_library, .libPaths()))
+
+chapter3_packages <- c(
+  "ggplot2", "knitr", "plotly", "Sim.DiffProc"
+)
+
+missing_packages <- setdiff(
+  chapter3_packages,
+  rownames(installed.packages())
+)
+
+if (length(missing_packages) > 0) {
+  install.packages(missing_packages, repos = "https://cloud.r-project.org")
+}
+
+invisible(lapply(
+  chapter3_packages,
+  library,
+  character.only = TRUE
+))
+
+fmt_num <- function(x, digits = 4) {
+  formatC(x, format = "f", digits = digits)
+}
+
+fmt_pct <- function(x, digits = 2) {
+  paste0(fmt_num(100 * x, digits), "%")
+}
+
+fmt_int <- function(x) {
+  format(round(x), big.mark = ",", scientific = FALSE, trim = TRUE)
+}
 ```
 
 ::: {.merton-subhead}
@@ -549,7 +602,7 @@ ggplot2::ggplot(
     ),
     inherit.aes = FALSE,
     size = 4,
-    label.size = 0,
+    linewidth = 0,
     fill = "white",
     alpha = 0.85
   ) +

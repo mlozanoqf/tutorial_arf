@@ -52,7 +52,7 @@ xgb_model <- xgb.train(
   params = xgb_params,
   data = xgb_train,
   nrounds = xgb_nrounds,
-  watchlist = list(train = xgb_train, test = xgb_test),
+  evals = list(train = xgb_train, test = xgb_test),
   verbose = 0
 )
 

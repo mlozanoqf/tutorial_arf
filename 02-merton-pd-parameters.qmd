@@ -1,9 +1,5 @@
 ## Model-implied PD sensitivity analyses
 
-```{r merton-pd-parameters-setup, include=FALSE}
-source("R/merton-pd-function.R")
-```
-
 The previous section gives us a convenient function, $pd = f(E_0, \sigma_E, rf, T, D)$. These five observable inputs are used to estimate $V_0$ and $\sigma_V$ before calculating $pd$.
 
 Throughout this section, $pd$ means the Merton risk-neutral/implied probability of default. The exercises below are model-implied sensitivity analyses. We change one or two observable inputs, keep the remaining observable inputs and model assumptions fixed, solve again for the unobservable $V_0$ and $\sigma_V$, and then recompute $N(-d_2)$ under the risk-neutral distribution. The asset quantities $V_0$ and $\sigma_V$ are therefore part of the new Merton solution at each point.
@@ -385,7 +381,7 @@ ggplot2::ggplot(
     ),
     inherit.aes = FALSE,
     size = 4,
-    label.size = 0,
+    linewidth = 0,
     fill = "white",
     alpha = 0.86
   ) +

@@ -34,6 +34,10 @@ This is an online book under active revision. The publication metadata above rec
 
 ## What's new in this edition {.unnumbered}
 
+**August 19, 2026**
+
+- **Self-contained code in the online book:** Supporting R code that previously had to be obtained from the repository is now shown directly in Chapters 1-6. Readers can reproduce the calculations, tables, figures, and simulations from the online chapters without cloning the repository. The climate credit-risk chapter also downloads its fixed raw NGFS/IIASA data snapshot automatically.
+
 **August 11, 2026**
 
 - **Student-requested code controls:** The Code menu can now show or hide every code chunk in the current chapter at once.

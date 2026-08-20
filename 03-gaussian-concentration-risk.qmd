@@ -1,8 +1,6 @@
 ## Concentration risk with different exposure weights
 
-```{r gaussian-concentration-risk-setup, include=FALSE}
-source("R/gaussian-common.R")
-
+```{r gaussian-concentration-risk-setup}
 concentration_sims <- 100000
 concentration_n_firms <- 10
 concentration_rho <- 0.2

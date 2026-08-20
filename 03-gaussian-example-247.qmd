@@ -1,8 +1,6 @@
 ## Hull Example 24.7 from cumulative PDs to thresholds
 
-```{r gaussian-example-247-setup, include=FALSE}
-source("R/gaussian-common.R")
-
+```{r gaussian-example-247-setup}
 hull_threshold_table <- data.frame(
   Horizon = paste(credit_horizons, ifelse(credit_horizons == 1, "year", "years")),
   Cumulative_PD = fmt_pct(pd_cum, 2),
@@ -165,7 +163,7 @@ ggplot(threshold_area_data, aes(x = x, y = Density)) +
     inherit.aes = FALSE,
     hjust = 0,
     size = 3.1,
-    label.size = 0.2,
+    linewidth = 0.2,
     fill = "white"
   ) +
   facet_wrap(~Horizon, nrow = 1) +

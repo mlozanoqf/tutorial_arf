@@ -1,7 +1,3 @@
-```{r include=FALSE}
-source("R/logistic-data.R")
-```
-
 ## Logistic regression models
 
 Logistic regression is the first credit-scoring model in the book because it is transparent and directly produces probabilities of default. The dependent variable is `loan_st`, where 1 means default and 0 means no default. The model output is not immediately a default/no-default label. Its first output is a probability between 0 and 1. A later cutoff rule converts that probability into a binary lending decision. A good reference for this section is @hull2020machine.
@@ -76,7 +72,9 @@ logi_age <- glm(loan_st ~ age, family = "binomial", data = train)
 logi_age
 ```
 
-```{r Age model teaching values, include=FALSE}
+The next calculations extract the estimated coefficients and reproduce the age-specific probabilities used in the explanation and figure below.
+
+```{r Age model teaching values}
 age_example_18 <- 18
 age_example_60 <- 60
 beta_age_0 <- unname(coef(logi_age)[["(Intercept)"]])
@@ -208,9 +206,6 @@ The next candidate uses the interest rate as the only predictor of `loan_st`. At
 logi_int <- glm(formula = loan_st ~ int, family = "binomial", data = train)
 # Print the parameter estimates.
 logi_int
-```
-
-```{r Interest model teaching values, include=FALSE}
 aic_int <- AIC(logi_int)
 ```
 
@@ -224,9 +219,6 @@ logi_multi <- glm(loan_st ~ age + int + grade + log(l_amnt) +
                   log(income) , family = "binomial", data = train)
 # Obtain significance levels using summary().
 summary(logi_multi)
-```
-
-```{r Multi-factor model teaching values, include=FALSE}
 aic_multi <- AIC(logi_multi)
 ```
 

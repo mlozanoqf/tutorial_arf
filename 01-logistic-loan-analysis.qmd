@@ -10,16 +10,61 @@ This is a binary prediction problem because each historical loan has one of two 
 rm(list=ls())
 ```
 
-We first load the required R packages.
+::: {.callout-note}
+## Reproducing this chapter
+
+Run the code in this chapter from top to bottom in a new R session. The first chunk installs any missing packages and loads the functions used to format numerical results. The data are downloaded in the next section, so reproducing the chapter from GitHub Pages does not require cloning the repository.
+:::
+
+We first prepare the required R packages and formatting functions.
 
 ```{r Loan analysis}
-# Logistic models
-library(gmodels) # CrossTable()
-library(ggplot2)
-library(tidyr) # gather()
-library(dplyr)
-library(pROC) # roc
-library(vembedr)
+chapter1_user_library <- Sys.getenv("R_LIBS_USER")
+
+if (!nzchar(chapter1_user_library)) {
+  chapter1_user_library <- file.path(
+    path.expand("~"),
+    "R",
+    paste0("library-", R.version$major, ".", strsplit(R.version$minor, "\\.")[[1]][1])
+  )
+}
+
+if (!dir.exists(chapter1_user_library)) {
+  dir.create(chapter1_user_library, recursive = TRUE, showWarnings = FALSE)
+}
+
+.libPaths(c(chapter1_user_library, .libPaths()))
+
+chapter1_packages <- c(
+  "dplyr", "ggplot2", "gmodels", "knitr", "pROC", "scales", "tidyr"
+)
+
+missing_packages <- setdiff(
+  chapter1_packages,
+  rownames(installed.packages())
+)
+
+if (length(missing_packages) > 0) {
+  install.packages(missing_packages, repos = "https://cloud.r-project.org")
+}
+
+invisible(lapply(
+  chapter1_packages,
+  library,
+  character.only = TRUE
+))
+
+fmt_num <- function(x, digits = 4) {
+  formatC(x, format = "f", digits = digits)
+}
+
+fmt_pct <- function(x, digits = 2) {
+  paste0(fmt_num(100 * x, digits), "%")
+}
+
+fmt_int <- function(x) {
+  format(round(x), big.mark = ",", scientific = FALSE, trim = TRUE)
+}
 ```
 
 

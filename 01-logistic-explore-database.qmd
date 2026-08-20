@@ -1,7 +1,3 @@
-```{r include=FALSE}
-source("R/logistic-packages.R")
-```
-
 ## Data exploration and cleaning
 
 We begin by loading `loan_data_ARF.rds` and inspecting its structure before any modeling decisions are made. This database is available [here](https://github.com/mlozanoqf/tutorial_arf/blob/main/loan_data_ARF.rds).
@@ -46,7 +42,21 @@ saveRDS(dat, "loan_data_ARF.rds")
 ```
 
 ```{r Load the modified database}
-dat <- readRDS("loan_data_ARF.rds")
+chapter1_data_url <- paste0(
+  "https://raw.githubusercontent.com/",
+  "mlozanoqf/tutorial_arf/main/loan_data_ARF.rds"
+)
+chapter1_data_file <- "loan_data_ARF.rds"
+
+if (!file.exists(chapter1_data_file)) {
+  download.file(
+    chapter1_data_url,
+    destfile = chapter1_data_file,
+    mode = "wb"
+  )
+}
+
+dat <- readRDS(chapter1_data_file)
 initial_n <- nrow(dat)
 initial_p <- ncol(dat)
 str(dat)

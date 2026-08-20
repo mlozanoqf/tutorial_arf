@@ -1,7 +1,73 @@
 ## Default correlation and the portfolio problem
 
-```{r gaussian-package-setup, include=FALSE}
-source("R/gaussian-common.R")
+::: {.callout-note}
+## Reproducing this chapter
+
+Run the code in this chapter from top to bottom in a new R session. The first chunk installs any missing packages, defines the formatting functions, and creates the cumulative PDs and normal thresholds used throughout the portfolio simulations. All subsequent calculations are shown in their respective sections, so no local data or hidden setup scripts are required.
+:::
+
+The following visible setup prepares the packages, formatting functions, and Hull Example 24.7 inputs used throughout the chapter.
+
+```{r gaussian-package-setup}
+chapter5_user_library <- Sys.getenv("R_LIBS_USER")
+
+if (!nzchar(chapter5_user_library)) {
+  chapter5_user_library <- file.path(
+    path.expand("~"),
+    "R",
+    paste0("library-", R.version$major, ".",
+           strsplit(R.version$minor, "\\.")[[1]][1])
+  )
+}
+
+if (!dir.exists(chapter5_user_library)) {
+  dir.create(chapter5_user_library, recursive = TRUE, showWarnings = FALSE)
+}
+
+.libPaths(c(chapter5_user_library, .libPaths()))
+
+chapter5_packages <- c("MASS", "knitr", "ggplot2")
+missing_packages <- setdiff(
+  chapter5_packages,
+  rownames(installed.packages())
+)
+
+if (length(missing_packages) > 0) {
+  install.packages(missing_packages, repos = "https://cloud.r-project.org")
+}
+
+suppressPackageStartupMessages(
+  invisible(lapply(chapter5_packages, library, character.only = TRUE))
+)
+
+fmt_num <- function(x, digits = 4) {
+  formatC(x, format = "f", digits = digits)
+}
+
+fmt_pct <- function(x, digits = 2) {
+  paste0(fmt_num(100 * x, digits), "%")
+}
+
+fmt_int <- function(x) {
+  format(round(x), big.mark = ",", scientific = FALSE, trim = TRUE)
+}
+
+fmt_musd <- function(x, digits = 2) {
+  paste0("$", fmt_num(x / 1e6, digits), "m")
+}
+
+x <- seq(-4, 4, 0.001)
+D <- dnorm(x)
+P <- pnorm(x)
+
+credit_horizons <- 1:5
+pd_cum <- c(0.01, 0.03, 0.06, 0.10, 0.15)
+pd_incremental <- c(pd_cum[1], diff(pd_cum))
+default_threshold <- qnorm(pd_cum)
+threshold_check <- pnorm(default_threshold)
+hull_example_247_rho <- 0.2
+
+colors2 <- c("blue", "red", "purple", "pink", "green")
 
 copula_input_table <- data.frame(
   Object = c(
@@ -86,6 +152,20 @@ summarize_default_counts <- function(default_matrix) {
   count_table$defaults <- as.integer(as.character(count_table$defaults))
   count_table$probability <- count_table$frequency / nrow(default_matrix)
   count_table
+}
+
+summarize_default_events <- function(default_matrix) {
+  default_count <- rowSums(default_matrix)
+  n_firms <- ncol(default_matrix)
+
+  c(
+    expected_defaults = mean(default_count),
+    no_default = mean(default_count == 0),
+    at_least_one = mean(default_count >= 1),
+    three_or_more = mean(default_count >= 3),
+    five_or_more = mean(default_count >= 5),
+    all_default = mean(default_count == n_firms)
+  )
 }
 
 portfolio_losses <- function(default_matrix, ead, recovery) {

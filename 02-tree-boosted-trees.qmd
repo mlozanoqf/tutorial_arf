@@ -2,7 +2,7 @@
 
 XGBoost is easier to understand if we think in terms of a score rather than a final yes/no decision. A single tree gives one set of rules. XGBoost starts from a base score and then adds many small trees as corrections to that score. The corrected score is transformed into a predicted probability of default.
 
-The mechanism is easiest to see by slowing down the same model that we later use for prediction. The full XGBoost specification uses `r xgb_nrounds` boosting rounds, and the checkpoint exercise uses that same specification at selected rounds, 0, 5, 20, 60, 100, and `r xgb_nrounds`. The checkpoint at `r xgb_nrounds` rounds is the full XGBoost prediction. The teaching path and the full model therefore differ only in how many boosted trees are allowed to contribute to the prediction at that moment.
+The mechanism is easiest to see by slowing down the same model that we later use for prediction. The full XGBoost specification uses 160 boosting rounds, and the checkpoint exercise uses that same specification at selected rounds, 0, 5, 20, 60, 100, and 160. The checkpoint at 160 rounds is the full XGBoost prediction. The teaching path and the full model therefore differ only in how many boosted trees are allowed to contribute to the prediction at that moment.
 
 One boosting round means that XGBoost adds one new tree to the current score. At round 0, every applicant starts from the same base score, which comes from the training-sample default rate. At round 1, XGBoost fits a small tree to improve the current errors, scales that tree's contribution by the learning rate, and adds the result to each applicant's score. At round 2, it repeats the same logic using the updated scores. The checkpoint tables below do not print all 160 trees. Instead, they show selected rounds so the movement is visible without overwhelming the reader.
 
@@ -670,7 +670,7 @@ ggplot(xgb_pd_path, aes(x = round, y = predicted_pd, color = case)) +
     data = xgb_pd_label_path,
     aes(x = label_x, y = label_y, label = label, color = case),
     size = 3.05,
-    label.size = 0,
+    linewidth = 0,
     fill = "white",
     label.padding = grid::unit(0.18, "lines"),
     show.legend = FALSE
@@ -680,7 +680,7 @@ ggplot(xgb_pd_path, aes(x = round, y = predicted_pd, color = case)) +
     aes(x = x, y = y, label = label),
     inherit.aes = FALSE,
     size = 3.05,
-    label.size = 0,
+    linewidth = 0,
     fill = "white",
     color = "gray25",
     label.padding = grid::unit(0.18, "lines")
@@ -690,7 +690,7 @@ ggplot(xgb_pd_path, aes(x = round, y = predicted_pd, color = case)) +
     aes(x = label_x, y = label_y, label = label, color = case),
     inherit.aes = FALSE,
     size = 3.0,
-    label.size = 0,
+    linewidth = 0,
     fill = "white",
     label.padding = grid::unit(0.16, "lines"),
     show.legend = FALSE

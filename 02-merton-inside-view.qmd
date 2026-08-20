@@ -1,10 +1,12 @@
 ## Risk-neutral asset paths and default at maturity
 
-```{r merton-inside-view-setup, include=FALSE}
-source("R/merton-common.R")
-```
-
 We now return to the main Merton example and simulate the daily evolution of the market value of the firm's assets over one year. The simulation logic follows the geometric Brownian motion framework used in [@Hull], Chapters 14 and 15. Because this section is connected to the valuation formula, the simulations use the risk-neutral drift $rf$. These are valuation scenarios under the same risk-neutral world used to value the equity option. They are useful for visualizing the model mechanics, not for forecasting the firm's real-world asset path.
+
+The analytical reference for the simulations is the risk-neutral PD estimated in the previous section.
+
+```{r merton-inside-view-setup}
+pd_merton <- PD(V0, sv)
+```
 
 ```{r}
 #| label: fig-so10pota
@@ -244,7 +246,9 @@ ggplot2::ggplot(
 
 Figure @fig-dc filters the 100 simulated paths and keeps only the paths with $V_T<D$. These are the default cases under the Merton terminal-default rule. The red line is still $D$, so the important feature is the terminal position of each path relative to that line. Earlier crossings matter for intuition, but the basic Merton default event is decided at maturity.
 
-```{r include=FALSE}
+The following code identifies every path that crosses below $D$, separates the paths that finish in default, and keeps the paths that recover above $D$ before maturity.
+
+```{r Merton path crossing classification}
 almost_default <- which(colSums(paths < D) > 0)
 default <- which(paths[final_row, ] < D)
 almost_default_no_default <- setdiff(almost_default, default)
@@ -574,7 +578,6 @@ ggplot2::ggplot(
       "in ", fmt_pct(sim_pd_100k, 3), " of the\n",
       "100,000 cases."
     ),
-    label.size = 0,
     linewidth = 0,
     fill = "white",
     alpha = 0.9,

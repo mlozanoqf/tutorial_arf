@@ -1,8 +1,6 @@
 ## Ten firms in the Hull portfolio default simulation
 
-```{r gaussian-ten-firms-setup, include=FALSE}
-source("R/gaussian-common.R")
-
+```{r gaussian-ten-firms-setup}
 portfolio_sims <- 100000
 n_firms_hull <- 10
 hull_horizon <- 5

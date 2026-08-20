@@ -1,8 +1,6 @@
 ## One firm and the marginal default rule
 
-```{r gaussian-one-firm-setup, include=FALSE}
-source("R/gaussian-common.R")
-
+```{r gaussian-one-firm-setup}
 one_firm_sims <- 100000
 one_firm_horizon <- 5
 one_firm_threshold <- default_threshold[one_firm_horizon]
@@ -73,7 +71,6 @@ In the figure, each simulated value of $X_i$ is a possible credit state for the 
 one_firm_hist <- hist(
   one_firm_x,
   breaks = 80,
-  probability = TRUE,
   plot = FALSE
 )
 one_firm_hist_data <- data.frame(
@@ -96,7 +93,6 @@ ggplot(one_firm_hist_data, aes(x = x_mid, y = density, fill = default_region)) +
     ),
     size = 3.5,
     fill = "white",
-    label.size = 0,
     linewidth = 0
   ) +
   scale_fill_manual(

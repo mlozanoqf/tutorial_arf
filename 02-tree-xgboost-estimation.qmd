@@ -10,7 +10,7 @@ xgb_estimation_inputs <- data.frame(
     "params = xgb_params",
     "data = xgb_train",
     "nrounds = xgb_nrounds",
-    "watchlist = list(train = xgb_train, test = xgb_test)",
+    "evals = list(train = xgb_train, test = xgb_test)",
     "verbose = 0"
   ),
   Role = c(
@@ -38,7 +38,7 @@ xgb_model <- xgboost::xgb.train(
   params = xgb_params,
   data = xgb_train,
   nrounds = xgb_nrounds,
-  watchlist = list(train = xgb_train, test = xgb_test),
+  evals = list(train = xgb_train, test = xgb_test),
   verbose = 0
 )
 
@@ -267,7 +267,9 @@ xgb_learning_curve <- do.call(
 )
 ```
 
-```{r include=FALSE}
+The next calculations extract the final train-test gap, the best inspected test checkpoint, and the last change in test AUC. These values support both the figure and the numerical overfitting diagnostic that follows.
+
+```{r XGBoost learning curve diagnostics}
 xgb_final_round <- max(xgb_learning_curve$rounds)
 xgb_final_train_auc <- xgb_learning_curve$auc[
   xgb_learning_curve$rounds == xgb_final_round &

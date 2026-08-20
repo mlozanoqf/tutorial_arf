@@ -1,8 +1,113 @@
-```{r include=FALSE}
-source("R/tree-models.R")
-```
-
 ## The same credit scoring benchmark
+
+::: {.callout-note}
+## Reproducing this chapter
+
+Run the code in this chapter from top to bottom in a new R session. The first chunk installs any missing packages, downloads the same teaching data used in Chapter 1, reproduces the train-test split, and estimates the logistic benchmark. No local project files or hidden setup scripts are required.
+:::
+
+The chapter must first reconstruct the common data and benchmark. The following visible code performs that complete setup.
+
+```{r Tree chapter setup}
+chapter2_user_library <- Sys.getenv("R_LIBS_USER")
+
+if (!nzchar(chapter2_user_library)) {
+  chapter2_user_library <- file.path(
+    path.expand("~"),
+    "R",
+    paste0("library-", R.version$major, ".",
+           strsplit(R.version$minor, "\\.")[[1]][1])
+  )
+}
+
+if (!dir.exists(chapter2_user_library)) {
+  dir.create(chapter2_user_library, recursive = TRUE, showWarnings = FALSE)
+}
+
+.libPaths(c(chapter2_user_library, .libPaths()))
+
+chapter2_packages <- c(
+  "dplyr", "ggplot2", "knitr", "pROC", "rpart", "scales", "xgboost"
+)
+
+missing_packages <- setdiff(
+  chapter2_packages,
+  rownames(installed.packages())
+)
+
+if (length(missing_packages) > 0) {
+  install.packages(missing_packages, repos = "https://cloud.r-project.org")
+}
+
+invisible(lapply(
+  chapter2_packages,
+  library,
+  character.only = TRUE
+))
+
+fmt_num <- function(x, digits = 4) {
+  formatC(x, format = "f", digits = digits)
+}
+
+fmt_pct <- function(x, digits = 2) {
+  paste0(fmt_num(100 * x, digits), "%")
+}
+
+fmt_int <- function(x) {
+  format(round(x), big.mark = ",", scientific = FALSE, trim = TRUE)
+}
+
+chapter2_data_url <- paste0(
+  "https://raw.githubusercontent.com/",
+  "mlozanoqf/tutorial_arf/main/loan_data_ARF.rds"
+)
+chapter2_data_file <- "loan_data_ARF.rds"
+
+if (!file.exists(chapter2_data_file)) {
+  download.file(
+    chapter2_data_url,
+    destfile = chapter2_data_file,
+    mode = "wb"
+  )
+}
+
+dat <- readRDS(chapter2_data_file)
+colnames(dat) <- c(
+  "loan_st", "l_amnt", "int", "grade", "emp_len",
+  "home", "income", "age", "sex", "region"
+)
+
+high_income <- dat[dat$income > 1000000, ]
+if (nrow(high_income) > 0) {
+  high_income_index <- data.frame(value = as.integer(rownames(high_income)))
+  dat <- dat[-high_income_index$value, ]
+}
+
+dat$loan_st <- as.factor(dat$loan_st)
+
+set.seed(567)
+index_train <- cbind(runif(1:nrow(dat), 0, 1), 1:nrow(dat))
+index_train <- order(index_train[, 1])
+index_train <- index_train[1:(2 / 3 * nrow(dat))]
+
+train <- dat[index_train, ]
+test <- dat[-index_train, ]
+
+logi_full <- glm(
+  loan_st ~ age + int + grade + log(l_amnt) + log(income) + emp_len +
+    home + sex + region,
+  family = "binomial",
+  data = train
+)
+
+pred_logi_full <- predict(logi_full, newdata = test, type = "response")
+ROC_logi_full <- pROC::roc(test$loan_st, pred_logi_full, quiet = TRUE)
+actual_default_tree <- as.numeric(as.character(test$loan_st))
+
+brier_score <- function(actual, predicted_probability) {
+  mean((predicted_probability - actual)^2)
+}
+```
 
 This chapter uses the same loan-level data set used in Chapter 1. The outcome is still `loan_st`, where 1 represents default and 0 represents no default. We also keep the same training and test split. That common test set makes the model comparison meaningful because the models are evaluated on the same out-of-sample observations.
 
@@ -17,14 +122,28 @@ All models in this chapter produce the same kind of output. For applicant $i$, e
 The comparison will use the same evaluation logic developed in Chapter 1:
 
 ```{r Tree chapter model metrics preview}
-model_metrics |>
-  mutate(
-    auc = round(auc, 4),
-    brier_score = round(brier_score, 4),
-    brier_skill = round(brier_skill, 4)
+tree_evaluation_preview <- data.frame(
+  Criterion = c(
+    "AUC",
+    "Brier score",
+    "Brier skill",
+    "Bad rate and net payoff"
+  ),
+  Question = c(
+    "Does the model rank defaulting applicants above non-defaulting applicants?",
+    "How close are the predicted PDs to the observed outcomes?",
+    "Does the model improve on assigning every applicant the same PD?",
+    "Do the predictions support better lending decisions under a stated policy?"
   )
+)
+
+knitr::kable(
+  tree_evaluation_preview,
+  caption = "Evaluation roadmap for the tree-based model comparison.",
+  row.names = FALSE
+)
 ```
 
-The table is only a preview. We will return to these metrics after explaining how the tree-based models are built. For now, the important point is that the benchmark is fixed. The same data, same outcome, same test set, and same business interpretation will be used throughout the comparison.
+The table sets the evaluation roadmap. We will calculate these quantities after explaining how the tree-based models are built. For now, the important point is that the benchmark is fixed. The same data, same outcome, same test set, and same business interpretation will be used throughout the comparison.
 
 There is also a methodological caveat. For teaching purposes, we keep the comparison compact and use the same test set to illustrate model behavior and business metrics. In a production workflow, tuning choices such as tree depth, learning rate, and number of boosting rounds should be selected with cross-validation or a validation set, leaving a final holdout test set for the last evaluation.

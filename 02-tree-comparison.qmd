@@ -2,7 +2,99 @@
 
 We can now compare the tree-based models with the logistic benchmark. The comparison is intentionally based on the same criteria used in Chapter 1. This avoids changing the rules after changing the model.
 
-```{r include=FALSE}
+The next code constructs every comparison object used in this section. It calculates model-level metrics, lending strategies over a common acceptance-rate grid, and calibration deciles before selecting the rows quoted in the discussion.
+
+```{r Tree model comparison objects}
+strategy_curve <- function(model_name, prob_of_default,
+                           acceptance_grid = seq(0.50, 0.95, 0.05),
+                           good_loan_payoff = 1,
+                           bad_loan_cost = 5) {
+  do.call(
+    rbind,
+    lapply(acceptance_grid, function(accept_rate) {
+      cutoff <- unname(quantile(prob_of_default, accept_rate))
+      accept <- prob_of_default <= cutoff
+      accepted <- sum(accept)
+      accepted_good <- sum(actual_default_tree[accept] == 0)
+      accepted_defaults <- sum(actual_default_tree[accept] == 1)
+      bad_rate <- accepted_defaults / accepted
+      net_payoff <- accepted_good * good_loan_payoff -
+        accepted_defaults * bad_loan_cost
+
+      data.frame(
+        model = model_name,
+        accept_rate = accept_rate,
+        cutoff = cutoff,
+        accepted = accepted,
+        accepted_good = accepted_good,
+        accepted_defaults = accepted_defaults,
+        bad_rate = bad_rate,
+        net_payoff = net_payoff
+      )
+    })
+  )
+}
+
+calibration_table <- function(model_name, prob_of_default, groups = 10) {
+  data.frame(
+    model = model_name,
+    observed_default = actual_default_tree,
+    predicted_pd = prob_of_default
+  ) |>
+    group_by(model) |>
+    mutate(risk_decile = ntile(predicted_pd, groups)) |>
+    group_by(model, risk_decile) |>
+    summarize(
+      applications = n(),
+      average_predicted_pd = mean(predicted_pd),
+      observed_default_rate = mean(observed_default),
+      .groups = "drop"
+    )
+}
+
+constant_default_rate <- rep(
+  mean(actual_default_tree),
+  length(actual_default_tree)
+)
+
+model_metrics <- data.frame(
+  model = c(
+    "logi_full",
+    "single_tree",
+    "xgboost",
+    "constant default rate"
+  ),
+  auc = c(
+    as.numeric(pROC::auc(ROC_logi_full)),
+    as.numeric(pROC::auc(ROC_tree_simple)),
+    as.numeric(pROC::auc(ROC_xgb)),
+    NA_real_
+  ),
+  brier_score = c(
+    brier_score(actual_default_tree, pred_logi_full),
+    brier_score(actual_default_tree, pred_tree_simple),
+    brier_score(actual_default_tree, pred_xgb),
+    brier_score(actual_default_tree, constant_default_rate)
+  )
+)
+
+baseline_brier <- model_metrics$brier_score[
+  model_metrics$model == "constant default rate"
+]
+model_metrics$brier_skill <- 1 -
+  model_metrics$brier_score / baseline_brier
+
+strategy_comparison <- bind_rows(
+  strategy_curve("logi_full", pred_logi_full),
+  strategy_curve("single_tree", pred_tree_simple),
+  strategy_curve("xgboost", pred_xgb)
+)
+
+calibration_comparison <- bind_rows(
+  calibration_table("logi_full", pred_logi_full),
+  calibration_table("xgboost", pred_xgb)
+)
+
 model_metrics_core <- model_metrics |>
   filter(model != "constant default rate")
 

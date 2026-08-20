@@ -1,8 +1,6 @@
 ## Two firms and joint defaults
 
-```{r gaussian-two-firms-setup, include=FALSE}
-source("R/gaussian-common.R")
-
+```{r gaussian-two-firms-setup}
 two_firm_sims <- 100000
 two_firm_threshold <- default_threshold[5]
 two_firm_pd <- pd_cum[5]
@@ -199,7 +197,6 @@ ggplot(two_firm_scatter_data, aes(x = firm_a, y = firm_b)) +
     inherit.aes = FALSE,
     size = 2.8,
     fill = "white",
-    label.size = 0,
     linewidth = 0
   ) +
   facet_wrap(~rho_label, ncol = 2) +

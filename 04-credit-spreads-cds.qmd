@@ -18,171 +18,110 @@ Every section repeats the same valuation discipline. First identify the promised
 
 The market example uses Ford Motor Credit Company LLC 2.900% notes due February 10, 2029. The note terms are taken from the SEC free writing prospectus for that issue [@FordCreditSEC2022FWP]. The market inputs are frozen for reproducibility. A clean mid price of 94.085 and a mid yield of 5.279% are taken from BondWatch's page for ISIN US345397B934 [@BondWatchFord2029]. The risk-free benchmark is the 3-year U.S. Treasury constant maturity yield of 4.09% reported in the Federal Reserve H.15 release for June 1, 2026 [@FedH152026]. These teaching inputs make the example reproducible; a live trading recommendation would require current bid and ask quotes, accrued interest, curve construction, liquidity analysis, and position-level constraints.
 
-```{r credit-spreads-setup, include=FALSE}
-suppressPackageStartupMessages({
-  library(dplyr)
-  library(ggplot2)
-  library(knitr)
-})
+::: {.callout-note}
+## Reproducing this chapter
 
-source("R/format-helpers.R")
-source("R/merton-common.R")
+Run the code in this chapter from top to bottom in a new R session. The first chunk installs any missing packages, defines the formatting functions used in the outputs, and reproduces the Merton quantities carried forward from Chapter 3. All remaining inputs are stated in the chapter, so no local data or hidden setup scripts are required.
+:::
+
+The following visible setup makes the chapter self-contained. The final part repeats the Chapter 3 Merton calculation because those results become inputs to the first CDS example.
+
+```{r credit-spreads-setup}
+chapter4_user_library <- Sys.getenv("R_LIBS_USER")
+
+if (!nzchar(chapter4_user_library)) {
+  chapter4_user_library <- file.path(
+    path.expand("~"),
+    "R",
+    paste0("library-", R.version$major, ".",
+           strsplit(R.version$minor, "\\.")[[1]][1])
+  )
+}
+
+if (!dir.exists(chapter4_user_library)) {
+  dir.create(chapter4_user_library, recursive = TRUE, showWarnings = FALSE)
+}
+
+.libPaths(c(chapter4_user_library, .libPaths()))
+
+chapter4_packages <- c("dplyr", "ggplot2", "knitr")
+missing_packages <- setdiff(
+  chapter4_packages,
+  rownames(installed.packages())
+)
+
+if (length(missing_packages) > 0) {
+  install.packages(missing_packages, repos = "https://cloud.r-project.org")
+}
+
+suppressPackageStartupMessages(
+  invisible(lapply(chapter4_packages, library, character.only = TRUE))
+)
+
+fmt_num <- function(x, digits = 4) {
+  formatC(x, format = "f", digits = digits)
+}
+
+fmt_pct <- function(x, digits = 2) {
+  paste0(fmt_num(100 * x, digits), "%")
+}
+
+fmt_bps <- function(x, digits = 1) {
+  fmt_num(10000 * x, digits)
+}
 
 fmt_price <- function(x, digits = 3) {
   fmt_num(x, digits)
 }
 
-discount_factor <- function(r, t) {
-  1 / (1 + r)^t
+E0 <- 3
+se <- 0.8
+rf <- 0.05
+TT <- 1
+D <- 10
+
+eq24.3 <- function(V0, sv) {
+  d1 <- (log(V0 / D) + (rf + sv^2 / 2) * TT) / (sv * sqrt(TT))
+  d2 <- d1 - sv * sqrt(TT)
+  V0 * pnorm(d1) - D * exp(-rf * TT) * pnorm(d2) - E0
 }
 
-survival_schedule <- function(h) {
-  h <- as.numeric(h)
-  n <- length(h)
-  survival_start <- c(1, cumprod(1 - h)[-n])
-  marginal_pd <- survival_start * h
-  survival_end <- survival_start - marginal_pd
-  data.frame(
-    period = seq_len(n),
-    h = h,
-    survival_start = survival_start,
-    marginal_pd = marginal_pd,
-    survival_end = survival_end,
-    cumulative_pd = 1 - survival_end
+eq24.4 <- function(V0, sv) {
+  d1 <- (log(V0 / D) + (rf + sv^2 / 2) * TT) / (sv * sqrt(TT))
+  pnorm(d1) * sv * V0 - se * E0
+}
+
+merton_objective <- function(x) {
+  eq24.3(x[1], x[2])^2 + eq24.4(x[1], x[2])^2
+}
+
+start_V0 <- E0 + D * exp(-rf * TT)
+start_sv <- se * E0 / start_V0
+
+V0_sv <- optim(
+  par = c(V0 = start_V0, sv = start_sv),
+  fn = merton_objective,
+  method = "L-BFGS-B",
+  lower = c(V0 = 1e-6, sv = 1e-6),
+  control = list(
+    parscale = c(V0 = 10, sv = 0.2),
+    ndeps = c(V0 = 1e-6, sv = 1e-8)
   )
+)
+
+V0 <- unname(V0_sv$par["V0"])
+sv <- unname(V0_sv$par["sv"])
+
+PD <- function(V0, sv) {
+  d1 <- (log(V0 / D) + (rf + sv^2 / 2) * TT) / (sv * sqrt(TT))
+  d2 <- d1 - sv * sqrt(TT)
+  pnorm(-d2)
 }
 
-price_zero_defaultable <- function(face, r, recovery, h) {
-  sched <- survival_schedule(h)
-  maturity <- length(h)
-  recovery_leg <- sum(discount_factor(r, sched$period) * recovery * face * sched$marginal_pd)
-  survival_leg <- discount_factor(r, maturity) * face * sched$survival_end[maturity]
-  recovery_leg + survival_leg
-}
-
-price_coupon_defaultable <- function(face, coupon_rate, r, recovery, h) {
-  sched <- survival_schedule(h)
-  maturity <- length(h)
-  coupon <- face * coupon_rate
-  coupon_leg <- sum(discount_factor(r, sched$period) * coupon * sched$survival_end)
-  recovery_leg <- sum(discount_factor(r, sched$period) * recovery * face * sched$marginal_pd)
-  principal_leg <- discount_factor(r, maturity) * face * sched$survival_end[maturity]
-  coupon_leg + recovery_leg + principal_leg
-}
-
-price_coupon_components <- function(face, coupon_rate, r, recovery, h) {
-  sched <- survival_schedule(h)
-  maturity <- length(h)
-  coupon <- face * coupon_rate
-  coupon_leg <- sum(discount_factor(r, sched$period) * coupon * sched$survival_end)
-  recovery_leg <- sum(discount_factor(r, sched$period) * recovery * face * sched$marginal_pd)
-  principal_leg <- discount_factor(r, maturity) * face * sched$survival_end[maturity]
-  data.frame(
-    component = c("Survival-weighted coupons", "Expected recovery", "Survival-weighted principal"),
-    present_value = c(coupon_leg, recovery_leg, principal_leg)
-  )
-}
-
-price_coupon_from_yield <- function(face, coupon_rate, yield, maturity) {
-  coupon <- face * coupon_rate
-  periods <- seq_len(maturity)
-  sum(discount_factor(yield, periods) * coupon) +
-    discount_factor(yield, maturity) * face
-}
-
-price_coupon_risk_free <- function(face, coupon_rate, r, maturity) {
-  price_coupon_from_yield(face, coupon_rate, r, maturity)
-}
-
-coupon_bond_ytm <- function(price, face, coupon_rate, maturity) {
-  f <- function(y) {
-    price_coupon_from_yield(face, coupon_rate, y, maturity) - price
-  }
-  uniroot(f, interval = c(-0.95, 1), tol = 1e-12)$root
-}
-
-solve_flat_hazard_from_price <- function(price, face, coupon_rate, r, recovery, maturity) {
-  f <- function(h) {
-    price_coupon_defaultable(
-      face = face,
-      coupon_rate = coupon_rate,
-      r = r,
-      recovery = recovery,
-      h = rep(h, maturity)
-    ) - price
-  }
-  uniroot(f, interval = c(1e-8, 0.95), tol = 1e-12)$root
-}
-
-cds_legs <- function(notional, r, recovery, h, spread) {
-  sched <- survival_schedule(h)
-  discount <- discount_factor(r, sched$period)
-  protection_leg <- notional * (1 - recovery) *
-    sum(discount * sched$marginal_pd)
-  premium_leg <- notional * spread *
-    sum(discount * sched$survival_end)
-  data.frame(
-    protection_leg = protection_leg,
-    premium_leg = premium_leg,
-    cds_value_to_protection_buyer = protection_leg - premium_leg
-  )
-}
-
-cds_fair_spread <- function(r, recovery, h) {
-  sched <- survival_schedule(h)
-  discount <- discount_factor(r, sched$period)
-  (1 - recovery) * sum(discount * sched$marginal_pd) /
-    sum(discount * sched$survival_end)
-}
-
-hull_cds_schedule <- function(hazard_rate, r, recovery, maturity) {
-  year <- seq_len(maturity)
-  survival_start <- exp(-hazard_rate * (year - 1))
-  survival_end <- exp(-hazard_rate * year)
-  default_probability <- survival_start - survival_end
-  premium_discount <- exp(-r * year)
-  default_time <- year - 0.5
-  default_discount <- exp(-r * default_time)
-  data.frame(
-    year = year,
-    survival_probability = survival_end,
-    default_probability = default_probability,
-    premium_discount = premium_discount,
-    default_time = default_time,
-    default_discount = default_discount,
-    premium_annuity_piece = survival_end * premium_discount,
-    protection_piece = default_probability * (1 - recovery) * default_discount,
-    accrual_annuity_piece = 0.5 * default_probability * default_discount
-  )
-}
-
-hull_cds_components <- function(hazard_rate, r, recovery, maturity, notional = 1) {
-  sched <- hull_cds_schedule(hazard_rate, r, recovery, maturity)
-  premium_annuity <- notional * sum(sched$premium_annuity_piece)
-  protection_leg <- notional * sum(sched$protection_piece)
-  accrual_annuity <- notional * sum(sched$accrual_annuity_piece)
-  fair_spread <- protection_leg / (premium_annuity + accrual_annuity)
-  list(
-    schedule = sched,
-    premium_annuity = premium_annuity,
-    protection_leg = protection_leg,
-    accrual_annuity = accrual_annuity,
-    risky_annuity_with_accrual = premium_annuity + accrual_annuity,
-    fair_spread = fair_spread
-  )
-}
-
-solve_hull_hazard_from_spread <- function(spread, r, recovery, maturity) {
-  f <- function(hazard_rate) {
-    hull_cds_components(
-      hazard_rate = hazard_rate,
-      r = r,
-      recovery = recovery,
-      maturity = maturity
-    )$fair_spread - spread
-  }
-  uniroot(f, interval = c(1e-8, 1), tol = 1e-12)$root
-}
+pd_merton <- PD(V0, sv)
+market_value_debt <- V0 - E0
+merton_implied_debt_yield <- log(D / market_value_debt) / TT
+merton_implied_spread <- merton_implied_debt_yield - rf
 ```
 
 Before introducing new notation, keep the output of the previous chapter in view. Merton gave a model-implied debt value and a model-implied credit spread for the Hull firm. Those quantities were the spread and debt value that make the structural model internally consistent.
@@ -283,6 +222,10 @@ price_coupon_from_yield <- function(face, coupon_rate, yield, maturity) {
   periods <- seq_len(maturity)
   sum(coupon / (1 + yield)^periods) +
     face / (1 + yield)^maturity
+}
+
+price_coupon_risk_free <- function(face, coupon_rate, r, maturity) {
+  price_coupon_from_yield(face, coupon_rate, r, maturity)
 }
 
 coupon_bond_ytm <- function(price, face, coupon_rate, maturity) {

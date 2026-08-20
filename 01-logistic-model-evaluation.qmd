@@ -1,7 +1,3 @@
-```{r include=FALSE}
-source("R/logistic-models.R")
-```
-
 ## Predicted probabilities and cutoff rules
 
 This section evaluates predicted probabilities using the models introduced in the previous section. We begin with the three baseline models `logi_age`, `logi_int`, and `logi_multi`. The purpose is to see how a model first produces $\hat p_i$, the estimated probability that applicant $i$ defaults, before any 0/1 decision is made. Later in this section, we bring in `logi_full`, the complete model, and use it for cutoff rules and bank decisions.
@@ -131,7 +127,9 @@ pred_logi_full <- predict(logi_full, newdata = test, type = "response")
 range(pred_logi_full)
 ```
 
-```{r Full model prediction range setup, include=FALSE}
+The following code constructs the full-model score range and the two endpoint indicators used in the next figure.
+
+```{r Full model prediction range setup}
 full_score_test <- as.numeric(predict(logi_full, newdata = test, type = "link"))
 full_score_min_test <- min(full_score_test, na.rm = TRUE)
 full_score_max_test <- max(full_score_test, na.rm = TRUE)
