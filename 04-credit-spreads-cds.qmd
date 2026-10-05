@@ -16,7 +16,7 @@ The route through the chapter is sequential. First, we build the default timelin
 
 Every section repeats the same valuation discipline. First identify the promised cash flows. Then decide which states produce those cash flows. Then attach survival and default probabilities to those states. Finally discount the probability-weighted cash flows and compare the model value with the market quote. This order is necessary because a credit spread by itself is only a compact market summary of promised payments, default timing, recovery, discounting, and compensation for credit risk.
 
-The market example uses Ford Motor Credit Company LLC 2.900% notes due February 10, 2029. The note terms are taken from the SEC free writing prospectus for that issue [@FordCreditSEC2022FWP]. The market inputs are frozen for reproducibility. A clean mid price of 94.085 and a mid yield of 5.279% are taken from BondWatch's page for ISIN US345397B934 [@BondWatchFord2029]. The risk-free benchmark is the 3-year U.S. Treasury constant maturity yield of 4.09% reported in the Federal Reserve H.15 release for June 1, 2026 [@FedH152026]. These teaching inputs make the example reproducible; a live trading recommendation would require current bid and ask quotes, accrued interest, curve construction, liquidity analysis, and position-level constraints.
+The market example uses Ford Motor Credit Company LLC 2.900% notes due February 10, 2029. The note terms are taken from the SEC free writing prospectus for that issue [@FordCreditSEC2022FWP]. The market inputs are frozen for reproducibility. A clean mid price of 94.085 and a mid yield of 5.279% are taken from BondWatch's page for ISIN US345397B934 [@BondWatchFord2029]. The risk-free benchmark is the 3-year U.S. Treasury constant maturity yield of 4.09% reported in the Federal Reserve H.15 release for June 1, 2026 [@FedH152026]. These frozen inputs make the example reproducible; a live trading recommendation would require current bid and ask quotes, accrued interest, curve construction, liquidity analysis, and position-level constraints.
 
 ::: {.callout-note}
 ## Reproducing this chapter
@@ -693,7 +693,7 @@ pd_spread_example_table <- data.frame(
     "Default-loss-only spread",
     "Observed market spread",
     "Extra spread over default-loss-only amount",
-    "Spread-implied h from market spread"
+    "Spread-implied $h$ from market spread"
   ),
   Value = c(
     fmt_pct(rw_pd_example, 2),
@@ -704,7 +704,7 @@ pd_spread_example_table <- data.frame(
     fmt_pct(spread_implied_h_example, 2)
   )
 )
-kable(pd_spread_example_table, caption = "Historical PDs and spread-implied PDs answer different questions.")
+kable(pd_spread_example_table, caption = "Historical PDs and spread-implied PDs answer different questions.", escape = FALSE)
 ```
 
 The real-world expected default loss in this example corresponds to only `r fmt_bps(rw_default_loss_spread, 1)` basis points. The market spread is `r fmt_bps(market_spread_example, 1)` basis points. Reading the whole spread as default compensation would imply a conditional default rate of `r fmt_pct(spread_implied_h_example, 2)`, while the historical estimate was only 1.00%. The gap is the reason we treat spread-implied probabilities as pricing inputs, separate from direct historical forecasts.
@@ -800,7 +800,7 @@ merton_cds_table <- data.frame(
 kable(merton_cds_table, caption = "A one-year CDS spread implied by the Merton PD.")
 ```
 
-The fair spread is high because the Merton default probability in this teaching example is high. The spread includes the Merton default probability, the 60% loss given default, and the survival-weighted premium base. At the fair spread, the present value of protection, `r fmt_price(merton_cds_legs$protection_leg, 4)`, equals the present value of premiums, `r fmt_price(merton_cds_legs$premium_leg, 4)`.
+The fair spread is high because the Merton default probability in this example is high. The spread includes the Merton default probability, the 60% loss given default, and the survival-weighted premium base. At the fair spread, the present value of protection, `r fmt_price(merton_cds_legs$protection_leg, 4)`, equals the present value of premiums, `r fmt_price(merton_cds_legs$premium_leg, 4)`.
 
 For a one-year CDS, the formula is especially transparent. The fair spread is:
 
@@ -875,7 +875,7 @@ The red line is flat because the protection leg is fixed once the PD and recover
 
 The annual CDS formula above is useful because it shows the main economic trade. The protection buyer pays a premium while the issuer survives. The protection seller pays loss given default if the issuer defaults. Section 25.2 of Hull's book adds two timing details that are important in practice [@Hull].
 
-First, default can occur between premium payment dates. For a yearly teaching grid, Hull assumes default occurs halfway through the year in which it happens. Second, if default occurs between premium dates, the protection buyer still owes the premium accrued from the last payment date to the default date. With a midpoint assumption, the accrued premium is one-half of the annual spread for that default year.
+First, default can occur between premium payment dates. For an annual grid, Hull assumes default occurs halfway through the year in which it happens. Second, if default occurs between premium dates, the protection buyer still owes the premium accrued from the last payment date to the default date. With a midpoint assumption, the accrued premium is one-half of the annual spread for that default year.
 
 The example uses a 5-year CDS, a flat 2.00% hazard rate, a 5.00% continuously compounded risk-free rate, 40% recovery, and notional equal to 1. Let $a$ denote the flat hazard rate. The survival probability to time $t$ is:
 
@@ -1409,7 +1409,9 @@ kable(
 )
 ```
 
-## A real corporate bond snapshot
+[]{#a-real-corporate-bond-snapshot}
+
+## A real corporate bond snapshot {#sec-ford-snapshot}
 
 Now use a real corporate bond as a market application. Ford Motor Credit Company LLC issued 2.900% notes due February 10, 2029. The SEC free writing prospectus gives the issuer, coupon, maturity, and note description [@FordCreditSEC2022FWP]. BondWatch reports a clean mid price of 94.085 and a mid yield of 5.279% for ISIN US345397B934 [@BondWatchFord2029]. The Federal Reserve H.15 release reports the 3-year Treasury constant maturity yield as 4.09% for June 1, 2026 [@FedH152026].
 
@@ -1427,7 +1429,7 @@ ford_inputs <- data.frame(
   mid_yield = 0.05279,
   treasury_3y = 0.0409,
   recovery = 0.40,
-  teaching_maturity_years = 3
+  model_maturity_years = 3
 )
 
 ford_inputs_table <- data.frame(
@@ -1440,7 +1442,7 @@ ford_inputs_table <- data.frame(
     "Mid yield",
     "3-year Treasury benchmark",
     "Recovery assumption",
-    "Discrete teaching maturity"
+    "Simplified maturity"
   ),
   Value = c(
     ford_inputs$issuer,
@@ -1451,21 +1453,21 @@ ford_inputs_table <- data.frame(
     fmt_pct(ford_inputs$mid_yield, 3),
     fmt_pct(ford_inputs$treasury_3y, 2),
     fmt_pct(ford_inputs$recovery, 0),
-    paste0(ford_inputs$teaching_maturity_years, " annual periods")
+    paste0(ford_inputs$model_maturity_years, " annual periods")
   )
 )
 kable(ford_inputs_table, caption = "Frozen inputs for the Ford Motor Credit bond example.")
 ```
 
-The input table separates three types of information. The coupon, maturity date, and issuer describe the contract. The clean mid price and mid yield summarize the market quote. The Treasury benchmark, recovery assumption, and teaching maturity are modeling choices used to translate the quote into default-risk terms.
+The input table separates three types of information. The coupon, maturity date, and issuer describe the contract. The clean mid price and mid yield summarize the market quote. The Treasury benchmark, recovery assumption, and simplified maturity are modeling choices used to translate the quote into default-risk terms.
 
-The Ford block should be read as a market-data teaching exercise. It uses real security information and real frozen market inputs, then maps them to a deliberately small annual model. That mapping is useful because the cash-flow, survival, recovery, and spread logic can be seen line by line. It is also a limitation because a desk-level valuation would need more market microstructure and bond-convention detail.
+The Ford block should be read as a worked market application. It uses real security information and real frozen market inputs, then maps them to a deliberately small annual model. That mapping is useful because the cash-flow, survival, recovery, and spread logic can be seen line by line. It is also a limitation because a desk-level valuation would need more market microstructure and bond-convention detail.
 
-```{r ford-teaching-map}
-ford_teaching_map <- data.frame(
+```{r ford-model-map}
+ford_model_map <- data.frame(
   Layer = c(
     "Real market input",
-    "Teaching approximation",
+    "Simplified cash-flow schedule",
     "What the approximation gives us",
     "What a desk would add",
     "How to read the result"
@@ -1481,142 +1483,325 @@ ford_teaching_map <- data.frame(
 )
 
 kable(
-  ford_teaching_map,
-  caption = "How the real Ford quote is mapped into the teaching valuation model.",
+  ford_model_map,
+  caption = "How the real Ford quote is mapped into the simplified valuation model.",
   row.names = FALSE
 )
 ```
 
-The reported yield spread over the 3-year Treasury benchmark is:
+**Reconciling price and yield**
 
-$$
-s_{\mathrm{reported}}=y_{\mathrm{reported}}-y_{\mathrm{Treasury}}.
-$$
-
-With the frozen inputs, this reported spread is `r fmt_bps(ford_inputs$mid_yield - ford_inputs$treasury_3y, 1)` basis points. Before using it in the annual teaching model, we need to check whether the reported price and yield are reproduced by that model's three annual cash flows. The model-compatible yield, denoted $y_{\mathrm{teach}}$, solves
+The observed price and the reported yield come from the market source. Our simplified model places a coupon of $C=2.90$ at the end of each of three years and the face value $F=100$ at the end of year 3. We first find the yield compatible with the observed price on this annual schedule. Denote it by $y_{\mathrm{benchmark}}$. It solves
 
 $$
 P_{\mathrm{mkt}}
-=\sum_{t=1}^{3}\frac{C}{(1+y_{\mathrm{teach}})^t}
-+\frac{F}{(1+y_{\mathrm{teach}})^3},
+=\sum_{t=1}^{T}\frac{C}{(1+y_{\mathrm{benchmark}})^t}
++\frac{F}{(1+y_{\mathrm{benchmark}})^T}.
 $$
 
-where $P_{\mathrm{mkt}}=94.085$, $C=2.90$, and $F=100$. The final coupon is included in the sum, while the second term is the principal payment. The code solves this equation and then measures the teaching spread over the same Treasury benchmark.
+Substituting the price, coupon, face value, and three-year horizon leaves one unknown,
+
+$$
+94.085
+=\frac{2.90}{1+y_{\mathrm{benchmark}}}
++\frac{2.90}{(1+y_{\mathrm{benchmark}})^2}
++\frac{102.90}{(1+y_{\mathrm{benchmark}})^3}.
+$$
+
+The final payment includes both principal and the last coupon. The function `coupon_bond_ytm()` uses `uniroot()` to search for the yield that makes the right-hand side equal to the observed price. We then pass that yield back to `price_coupon_from_yield()` to check the result.
 
 ```{r}
-ford_reported_spread <- ford_inputs$mid_yield - ford_inputs$treasury_3y
-ford_teaching_ytm <- coupon_bond_ytm(
+ford_benchmark_ytm <- coupon_bond_ytm(
   price = ford_inputs$clean_mid_price,
   face = 100,
   coupon_rate = ford_inputs$coupon_rate,
-  maturity = ford_inputs$teaching_maturity_years
+  maturity = ford_inputs$model_maturity_years
 )
-ford_teaching_spread <- ford_teaching_ytm - ford_inputs$treasury_3y
-ford_yield_mapping_gap <- ford_inputs$mid_yield - ford_teaching_ytm
-ford_teaching_price_at_reported_yield <- price_coupon_from_yield(
+ford_benchmark_price_check <- price_coupon_from_yield(
+  face = 100,
+  coupon_rate = ford_inputs$coupon_rate,
+  yield = ford_benchmark_ytm,
+  maturity = ford_inputs$model_maturity_years
+)
+stopifnot(abs(ford_benchmark_price_check - ford_inputs$clean_mid_price) < 1e-8)
+```
+
+The solution is $y_{\mathrm{benchmark}}=$ `r fmt_pct(ford_benchmark_ytm, 4)` per year. Substituting it back into the cash flows gives
+
+$$
+\frac{2.90}{1+`r fmt_num(ford_benchmark_ytm, 8)`}
++\frac{2.90}{(1+`r fmt_num(ford_benchmark_ytm, 8)`)^2}
++\frac{102.90}{(1+`r fmt_num(ford_benchmark_ytm, 8)`)^3}
+\approx `r fmt_price(ford_benchmark_price_check, 4)`.
+$$
+
+Displayed yields are rounded for reading; the code keeps their full precision throughout. This yield is a price-consistent reference for the annual cash flows. Later, $y_{\mathrm{model}}(h,R)$ will denote the yield obtained from a price calculated under the analyst's default and recovery assumptions.
+
+Both yields can be compared with the same Treasury benchmark, $r=4.09\%$. Define
+
+$$
+s_{\mathrm{reported}}=y_{\mathrm{reported}}-r,
+\qquad
+s_{\mathrm{benchmark}}=y_{\mathrm{benchmark}}-r.
+$$
+
+Because one basis point is $0.0001$ in decimal units, multiplying a decimal spread by $10{,}000$ converts it to basis points. The two calculations are
+
+```{r}
+ford_reported_spread <- ford_inputs$mid_yield - ford_inputs$treasury_3y
+ford_benchmark_spread <- ford_benchmark_ytm - ford_inputs$treasury_3y
+ford_yield_mapping_gap <- ford_inputs$mid_yield - ford_benchmark_ytm
+```
+
+$$
+\begin{aligned}
+s_{\mathrm{reported}}
+&=0.05279-0.0409
+=`r fmt_num(ford_reported_spread, 5)`,\\
+10{,}000\,s_{\mathrm{reported}}
+&=`r fmt_bps(ford_reported_spread, 2)`\text{ bps},\\[4pt]
+s_{\mathrm{benchmark}}
+&\approx `r fmt_num(ford_benchmark_ytm, 8)`-0.0409
+=`r fmt_num(ford_benchmark_spread, 8)`,\\
+10{,}000\,s_{\mathrm{benchmark}}
+&\approx `r fmt_bps(ford_benchmark_spread, 2)`\text{ bps}.
+\end{aligned}
+$$
+
+The reported yield exceeds the benchmark yield by `r fmt_bps(ford_yield_mapping_gap, 2)` basis points. We can also examine the difference in price units by discounting the simplified cash flows at the reported yield,
+
+$$
+P(y)=\sum_{t=1}^{T}\frac{C}{(1+y)^t}+\frac{F}{(1+y)^T}.
+$$
+
+```{r}
+ford_price_at_reported_yield <- price_coupon_from_yield(
   face = 100,
   coupon_rate = ford_inputs$coupon_rate,
   yield = ford_inputs$mid_yield,
-  maturity = ford_inputs$teaching_maturity_years
+  maturity = ford_inputs$model_maturity_years
 )
 ford_price_mapping_gap <- ford_inputs$clean_mid_price -
-  ford_teaching_price_at_reported_yield
-ford_approx_h <- ford_teaching_spread / (1 - ford_inputs$recovery)
+  ford_price_at_reported_yield
+```
+
+$$
+\begin{aligned}
+P(0.05279)
+&=\frac{2.90}{1.05279}
++\frac{2.90}{1.05279^2}
++\frac{102.90}{1.05279^3}\\
+&\approx `r fmt_price(ford_price_at_reported_yield, 4)`,\\
+P_{\mathrm{mkt}}-P(0.05279)
+&\approx 94.085-`r fmt_price(ford_price_at_reported_yield, 4)`\\
+&=`r fmt_price(ford_price_mapping_gap, 4)`.
+\end{aligned}
+$$
+
+The price difference is measured per 100 of face value. The following table groups each pair of comparable quantities and records the direction of each difference.
+
+```{r}
+#| label: tbl-ford-quote-reconciliation
+ford_quote_reconciliation <- data.frame(
+  Quantity = c(
+    "Reported yield",
+    "Benchmark yield",
+    "Reported minus benchmark yield",
+    "Reported spread over Treasury",
+    "Benchmark spread over Treasury",
+    "Observed clean price",
+    "Annual cash-flow price at reported yield",
+    "Observed minus annual cash-flow price"
+  ),
+  Value = c(
+    fmt_pct(ford_inputs$mid_yield, 4),
+    fmt_pct(ford_benchmark_ytm, 4),
+    paste0(fmt_bps(ford_yield_mapping_gap, 2), " bps"),
+    paste0(fmt_bps(ford_reported_spread, 2), " bps"),
+    paste0(fmt_bps(ford_benchmark_spread, 2), " bps"),
+    fmt_price(ford_inputs$clean_mid_price, 3),
+    fmt_price(ford_price_at_reported_yield, 4),
+    paste0("+", fmt_price(ford_price_mapping_gap, 4))
+  ),
+  Basis = c(
+    "Source quote",
+    "Observed price and three annual cash flows",
+    "Yield difference, in basis points",
+    "Reported yield minus 4.09%",
+    "Benchmark yield minus 4.09%",
+    "Per 100 of face value",
+    "Per 100 of face value",
+    "Difference per 100 of face value"
+  )
+)
+kable(
+  ford_quote_reconciliation,
+  caption = "Reconciling the reported Ford quote with the simplified annual cash flows."
+)
+```
+
+The proximity of the two yields helps put the simplified calculation on a recognizable market scale. Their difference calls attention to the conventions used to translate price into yield. The SEC term sheet specifies semiannual coupon payments on February 10 and August 10 [@FordCreditSEC2022FWP], whereas our model uses three annual payments. Settlement date, accrued interest, day-count rules, and remaining maturity also enter a full quote reconciliation. Establishing their individual contributions would require implementing those conventions. The difference in @tbl-ford-quote-reconciliation therefore records a mapping discrepancy; it provides no separate estimate of additional credit risk.
+
+**From the benchmark spread to a default assumption**
+
+With a price-consistent spread established, we can translate the quote into a default-risk input. We will use two approaches. The approximation $h_{\mathrm{approx}}$ divides the spread by loss given default. The calibrated value $h_{\mathrm{cal}}$ solves the complete risky-bond pricing equation. Both represent a constant annual conditional default probability in the risk-neutral valuation framework used here. They summarize a pricing view under specified assumptions, separate from historical default frequencies.
+
+The spread approximation introduced earlier gives
+
+$$
+h_{\mathrm{approx}}\approx\frac{s_{\mathrm{benchmark}}}{1-R}.
+$$
+
+```{r}
+ford_approx_h <- ford_benchmark_spread / (1 - ford_inputs$recovery)
+```
+
+Using the spread in decimal units and recovery $R=40\%$,
+
+$$
+h_{\mathrm{approx}}
+\approx \frac{`r fmt_num(ford_benchmark_spread, 8)`}{1-0.40}
+\approx `r fmt_num(ford_approx_h, 8)`
+=`r fmt_num(100 * ford_approx_h, 6)`\%.
+$$
+
+This gives a quick annual default-risk approximation. To calibrate $h$ directly, recall that survival through year $t$ has probability $(1-h)^t$, while default during that year has probability $(1-h)^{t-1}h$. With recovery paid at the year end and coupons paid only on survival, the bond value is
+
+$$
+P_{\mathrm{model}}(h,R)=
+\sum_{t=1}^{T}
+\frac{C(1-h)^t+RF(1-h)^{t-1}h}{(1+r)^t}
++\frac{F(1-h)^T}{(1+r)^T}.
+$$
+
+Each numerator combines the expected coupon on survival and the expected recovery on default. The principal at maturity is added separately. For the Ford inputs, setting this value equal to the observed price gives
+
+$$
+\begin{aligned}
+94.085={}&
+\frac{2.90(1-h)+40h}{1.0409}\\
+&+\frac{2.90(1-h)^2+40(1-h)h}{1.0409^2}\\
+&+\frac{102.90(1-h)^3+40(1-h)^2h}{1.0409^3}.
+\end{aligned}
+$$
+
+The unknown is now $h$. The function `solve_flat_hazard_from_price()` searches for the value that reproduces the observed price. Despite the helper's name, its input is a discrete annual conditional probability, as defined in the survival schedule.
+
+```{r}
 ford_implied_h <- solve_flat_hazard_from_price(
   price = ford_inputs$clean_mid_price,
   face = 100,
   coupon_rate = ford_inputs$coupon_rate,
   r = ford_inputs$treasury_3y,
   recovery = ford_inputs$recovery,
-  maturity = ford_inputs$teaching_maturity_years
+  maturity = ford_inputs$model_maturity_years
 )
 ford_model_price_at_approx_h <- price_coupon_defaultable(
   face = 100,
   coupon_rate = ford_inputs$coupon_rate,
   r = ford_inputs$treasury_3y,
   recovery = ford_inputs$recovery,
-  h = rep(ford_approx_h, ford_inputs$teaching_maturity_years)
+  h = rep(ford_approx_h, ford_inputs$model_maturity_years)
 )
 ford_model_price_at_implied_h <- price_coupon_defaultable(
   face = 100,
   coupon_rate = ford_inputs$coupon_rate,
   r = ford_inputs$treasury_3y,
   recovery = ford_inputs$recovery,
-  h = rep(ford_implied_h, ford_inputs$teaching_maturity_years)
+  h = rep(ford_implied_h, ford_inputs$model_maturity_years)
 )
+stopifnot(abs(ford_model_price_at_implied_h - ford_inputs$clean_mid_price) < 1e-8)
+```
+
+The calibrated solution is $h_{\mathrm{cal}}=$ `r fmt_pct(ford_implied_h, 4)` per year. Using its full-precision value in the pricing equation returns `r fmt_price(ford_model_price_at_implied_h, 4)`. By comparison, using $h_{\mathrm{approx}}=$ `r fmt_pct(ford_approx_h, 4)` gives a price of `r fmt_price(ford_model_price_at_approx_h, 4)`. The approximation is useful for a first translation of spread into default risk; calibration accounts for the coupon, survival, and recovery terms together and matches the price by construction.
+
+**Translating the calibrated view into a CDS spread**
+
+We can now ask what annual CDS premium would price this same default-and-recovery view. We use the earlier discrete CDS convention, with premiums paid at year end if the borrower survives, protection paid at the end of the default year, and no accrued premium. These assumptions differ from the midpoint-default and accrued-premium conventions in the Hull example. For unit notional, the protection leg and the premium annuity are
+
+$$
+L_{\mathrm{protection}}
+=(1-R)\sum_{t=1}^{T}\frac{(1-h_{\mathrm{cal}})^{t-1}h_{\mathrm{cal}}}{(1+r)^t},
+\qquad
+A=\sum_{t=1}^{T}\frac{(1-h_{\mathrm{cal}})^t}{(1+r)^t}.
+$$
+
+The premium leg is $s_{\mathrm{CDS}}A$, so equal present values require $s_{\mathrm{CDS}}=L_{\mathrm{protection}}/A$. With $R=0.40$, $r=0.0409$, and three annual periods, the substitution is
+
+$$
+s_{\mathrm{CDS}}=
+\frac{
+0.60\left[
+\frac{h_{\mathrm{cal}}}{1.0409}
++\frac{(1-h_{\mathrm{cal}})h_{\mathrm{cal}}}{1.0409^2}
++\frac{(1-h_{\mathrm{cal}})^2h_{\mathrm{cal}}}{1.0409^3}
+\right]
+}{
+\frac{1-h_{\mathrm{cal}}}{1.0409}
++\frac{(1-h_{\mathrm{cal}})^2}{1.0409^2}
++\frac{(1-h_{\mathrm{cal}})^3}{1.0409^3}
+}.
+$$
+
+Here $h_{\mathrm{cal}}\approx `r fmt_num(ford_implied_h, 8)`$. The code evaluates the protection payments and the surviving premium base separately.
+
+```{r}
+ford_cds_schedule <- survival_schedule(
+  rep(ford_implied_h, ford_inputs$model_maturity_years)
+)
+ford_cds_discount <- discount_factor(
+  ford_inputs$treasury_3y, ford_cds_schedule$period
+)
+ford_cds_protection <- (1 - ford_inputs$recovery) *
+  sum(ford_cds_discount * ford_cds_schedule$marginal_pd)
+ford_cds_annuity <- sum(ford_cds_discount * ford_cds_schedule$survival_end)
 ford_cds_spread_at_implied_h <- cds_fair_spread(
   r = ford_inputs$treasury_3y,
   recovery = ford_inputs$recovery,
-  h = rep(ford_implied_h, ford_inputs$teaching_maturity_years)
+  h = rep(ford_implied_h, ford_inputs$model_maturity_years)
 )
+stopifnot(
+  abs(ford_cds_spread_at_implied_h -
+      ford_cds_protection / ford_cds_annuity) < 1e-12
+)
+```
 
-ford_quote_reconciliation <- data.frame(
-  Quantity = c(
-    "Reported clean mid price",
-    "Reported mid yield",
-    "Reported yield spread",
-    "Teaching-grid YTM implied by price",
-    "Teaching-grid price implied by reported yield",
-    "Price-consistent teaching spread",
-    "Reported yield minus teaching-grid YTM",
-    "Reported price minus teaching-grid price"
-  ),
-  Value = c(
-    fmt_price(ford_inputs$clean_mid_price, 3),
-    fmt_pct(ford_inputs$mid_yield, 4),
-    paste0(fmt_bps(ford_reported_spread, 2), " bps"),
-    fmt_pct(ford_teaching_ytm, 4),
-    fmt_price(ford_teaching_price_at_reported_yield, 4),
-    paste0(fmt_bps(ford_teaching_spread, 2), " bps"),
-    paste0(fmt_bps(ford_yield_mapping_gap, 2), " bps"),
-    paste0(fmt_price(ford_price_mapping_gap, 4), " price points")
-  ),
-  Role = c(
-    "Observed valuation anchor",
-    "Reported market statistic",
-    "Reported yield comparison",
-    "Yield compatible with the three annual teaching cash flows",
-    "Price generated when the reported yield is applied to the annual teaching cash flows",
-    "Spread used for internally consistent relative-value comparisons",
-    "Yield difference created by mapping the real quote to the teaching grid",
-    "Price difference created by applying the reported yield to the teaching grid"
-  )
-)
-kable(
-  ford_quote_reconciliation,
-  caption = "Reconciling the reported Ford quote with the annual teaching grid."
-)
+$$
+s_{\mathrm{CDS}}
+\approx\frac{`r fmt_num(ford_cds_protection, 8)`}{`r fmt_num(ford_cds_annuity, 8)`}
+\approx `r fmt_num(ford_cds_spread_at_implied_h, 8)`
+=`r fmt_bps(ford_cds_spread_at_implied_h, 4)`\text{ bps}.
+$$
 
+At this spread, the premium leg equals the protection leg, `r fmt_num(ford_cds_protection, 8)` per unit of notional. The CDS spread is `r fmt_bps(ford_cds_spread_at_implied_h, 1)` basis points, while the bond benchmark spread is `r fmt_bps(ford_benchmark_spread, 2)` basis points. The bond spread summarizes a yield on promised coupon and principal payments. The CDS spread prices a premium stream contingent on survival against a payment contingent on default. Their different cash flows explain why equal credit assumptions can produce different spread measures.
+
+```{r}
 ford_spread_table <- data.frame(
   Quantity = c(
-    "Price-consistent teaching spread",
-    "Approximate h from teaching spread / LGD",
-    "Price-implied flat h",
-    "Model price at approximate h",
-    "Model price at price-implied h",
-    "CDS fair spread at price-implied h"
+    "Benchmark bond spread",
+    "Approximate conditional PD, $h_{\\mathrm{approx}}$",
+    "Calibrated conditional PD, $h_{\\mathrm{cal}}$",
+    "Model price at $h_{\\mathrm{approx}}$",
+    "Model price at $h_{\\mathrm{cal}}$",
+    "CDS fair spread at $h_{\\mathrm{cal}}$"
   ),
   Value = c(
-    paste0(fmt_bps(ford_teaching_spread, 2), " bps"),
-    fmt_pct(ford_approx_h, 3),
-    fmt_pct(ford_implied_h, 3),
-    fmt_price(ford_model_price_at_approx_h, 3),
-    fmt_price(ford_model_price_at_implied_h, 3),
+    paste0(fmt_bps(ford_benchmark_spread, 2), " bps"),
+    fmt_pct(ford_approx_h, 4),
+    fmt_pct(ford_implied_h, 4),
+    fmt_price(ford_model_price_at_approx_h, 4),
+    fmt_price(ford_model_price_at_implied_h, 4),
     paste0(fmt_bps(ford_cds_spread_at_implied_h, 1), " bps")
   )
 )
-kable(ford_spread_table, caption = "Price-consistent spread and default-risk interpretation for the Ford bond.")
+kable(
+  ford_spread_table,
+  caption = "Price-consistent spread and default-risk interpretation for the Ford bond.",
+  escape = FALSE
+)
 ```
 
-The reported yield is `r fmt_pct(ford_inputs$mid_yield, 4)`, but the observed clean price implies `r fmt_pct(ford_teaching_ytm, 4)` when the bond is represented by three annual payments. Their difference is `r fmt_bps(ford_yield_mapping_gap, 2)` basis points. The reverse calculation shows the same mismatch. Discounting the three annual teaching cash flows at the reported yield produces a price of `r fmt_price(ford_teaching_price_at_reported_yield, 4)`, which is `r fmt_price(ford_price_mapping_gap, 4)` below the reported clean price.
-
-These differences do not mean that the market quote is erroneous. The SEC term sheet specifies coupon payments on February 10 and August 10, while the teaching model replaces that semiannual schedule with three annual payments [@FordCreditSEC2022FWP]. The market yield also depends on the exact settlement date, accrued interest, day-count convention, and remaining time to maturity. Those conventions are outside the reduced annual grid.
-
-The relative-value exercise therefore uses the clean price as its market anchor. The price-consistent teaching spread is `r fmt_bps(ford_teaching_spread, 2)` basis points. With 40% recovery, the quick spread approximation implies a conditional default probability of `r fmt_pct(ford_approx_h, 3)` per year. Solving the risky-bond pricing equation directly gives a price-implied conditional default probability of `r fmt_pct(ford_implied_h, 3)` per year. The two estimates are close, but only the second is constructed to reproduce the observed clean price exactly.
-
-The two tables serve different purposes. The first documents the mapping from the real quote to the annual grid. The second translates the price-consistent teaching spread into default-risk terms. The approximate default rate is the quick spread translation. The price-implied default rate is the value of $h$ that makes the simplified risky-bond model reproduce the observed clean price.
-
-The two model prices explain why we solve for $h$ after the rule-of-thumb calculation. At the approximate $h$, the model price is `r fmt_price(ford_model_price_at_approx_h, 3)`. At the price-implied $h$, the model price is `r fmt_price(ford_model_price_at_implied_h, 3)`, which matches the observed clean price by construction. The remaining difference between the two default-rate estimates reflects the approximation $s\approx h(1-R)$.
+The table summarizes the calculations just developed. Its two default probabilities both originate in the same quote. A relative-value assessment will require a third input, $h_{\mathrm{analyst}}$, chosen independently of this bond's price. That pricing assumption lets us ask whether the market price offers enough compensation for the credit risk the analyst is prepared to assume.
 
 The same calculation can be read as a compact credit-spread workflow. This workflow is the applied value of the section. It turns a quoted bond into a default assumption, then turns that default assumption back into a bond or CDS valuation output.
 
@@ -1625,8 +1810,8 @@ ford_workflow_table <- data.frame(
   Step = c(
     "1. Observe the bond quote",
     "2. Choose valuation assumptions",
-    "3. Map the price to the teaching grid",
-    "4. Translate the teaching spread into default risk",
+    "3. Map the price to the annual grid",
+    "4. Translate the benchmark spread into default risk",
     "5. Convert the same view into CDS terms",
     "6. Use the result for relative value"
   ),
@@ -1634,41 +1819,41 @@ ford_workflow_table <- data.frame(
     "What price and yield does the market source report?",
     "Which recovery and discounting assumptions will we use?",
     "Which yield and spread reproduce the observed price on the annual grid?",
-    "Which approximate h and price-implied h follow from that mapping?",
+    "Which approximate $h$ and price-implied $h$ follow from that mapping?",
     "What CDS spread would price the same default-and-recovery view?",
-    "Is the price-consistent teaching spread high or low relative to the analyst's view?"
+    "Is the price-consistent benchmark spread high or low relative to the analyst's view?"
   ),
   Ford_output = c(
     paste0(fmt_price(ford_inputs$clean_mid_price, 3), " price; ", fmt_pct(ford_inputs$mid_yield, 4), " reported yield"),
     paste0(fmt_pct(ford_inputs$recovery, 0), " recovery; ", fmt_pct(ford_inputs$treasury_3y, 2), " Treasury rate"),
-    paste0(fmt_pct(ford_teaching_ytm, 4), " YTM; ", fmt_bps(ford_teaching_spread, 2), " bps spread"),
-    paste0(fmt_pct(ford_approx_h, 3), " approximate h; ", fmt_pct(ford_implied_h, 3), " price-implied h"),
+    paste0(fmt_pct(ford_benchmark_ytm, 4), " YTM; ", fmt_bps(ford_benchmark_spread, 2), " bps spread"),
+    paste0(fmt_pct(ford_approx_h, 3), " approximate $h$; ", fmt_pct(ford_implied_h, 3), " price-implied $h$"),
     paste0(fmt_bps(ford_cds_spread_at_implied_h, 1), " bps"),
-    "Compare the price-consistent teaching spread with the model spread"
+    "Compare the price-consistent benchmark spread with the model spread"
   )
 )
 names(ford_workflow_table) <- c("Step", "Question", "Ford output")
-kable(ford_workflow_table, caption = "A compact workflow for reading the Ford bond spread.")
+kable(ford_workflow_table, caption = "A compact workflow for reading the Ford bond spread.", escape = FALSE)
 ```
 
-The Merton example, the Hull CDS benchmark, and the Ford bond now sit on the same valuation map. Each one starts from a credit-risk input, combines it with recovery and discounting assumptions, and produces a spread-like compensation number. Treat the comparison below as a scale check. It is not an issuer ranking because the Merton firm is a teaching example, Hull's CDS is a benchmark contract, and the Ford bond is a market snapshot with a different horizon.
+The Merton example, the Hull CDS benchmark, and the Ford bond now sit on the same valuation map. Each one starts from a credit-risk input, combines it with recovery and discounting assumptions, and produces a spread-like compensation number. Treat the comparison below as a scale check. It is not an issuer ranking because the Merton firm is a worked example, Hull's CDS is a benchmark contract, and the Ford bond is a market snapshot with a different horizon.
 
 ```{r}
 cds_comparison_table <- data.frame(
   Source = c(
-    "Merton teaching firm",
+    "Merton example firm",
     "Hull CDS benchmark",
     "Ford bond price-implied view"
   ),
   Default_input = c(
     fmt_pct(pd_merton, 4),
     paste0(fmt_pct(hull_hazard, 3), " flat hazard"),
-    paste0(fmt_pct(ford_implied_h, 3), " flat h")
+    paste0(fmt_pct(ford_implied_h, 3), " flat $h$")
   ),
   Horizon = c(
     "1 annual period",
     paste0(hull_maturity, " years"),
-    paste0(ford_inputs$teaching_maturity_years, " annual periods")
+    paste0(ford_inputs$model_maturity_years, " annual periods")
   ),
   Recovery = c(
     fmt_pct(merton_cds_recovery, 0),
@@ -1694,182 +1879,338 @@ names(cds_comparison_table) <- c(
   "Fair CDS spread",
   "Use"
 )
-kable(cds_comparison_table, caption = "Merton, Hull, and Ford translated into CDS-style compensation.")
+kable(cds_comparison_table, caption = "Merton, Hull, and Ford translated into CDS-style compensation.", escape = FALSE)
 ```
 
-The Merton teaching firm has a much higher default input, so its fair CDS spread is much higher. The Hull row is the clean benchmark because the hazard rate, recovery, maturity, and discounting assumptions are all controlled. The Ford row shows the market application because the bond price is translated into a default view and then into CDS-style compensation. The useful lesson is the mapping. Default input plus recovery produces a protection spread, and the same mapping can be used for structural models, benchmark contracts, and observed bonds.
+The Merton example firm has a much higher default input, so its fair CDS spread is much higher. The Hull row is the clean benchmark because the hazard rate, recovery, maturity, and discounting assumptions are all controlled. The Ford row shows the market application because the bond price is translated into a default view and then into CDS-style compensation. The useful lesson is the mapping. Default input plus recovery produces a protection spread, and the same mapping can be used for structural models, benchmark contracts, and observed bonds.
 
 ## Is the bond cheap or expensive?
 
-The phrase "cheap or expensive" needs a benchmark. A bond with a high yield may be paying fair compensation for high default risk. A credit relative-value decision therefore compares the market compensation with the compensation implied by a specific default-and-recovery view.
+A bond with a high yield may be paying fair compensation for high default risk. To evaluate whether its price is attractive, an analyst needs a credit view against which to compare the market compensation. The preceding section provides the market reference. This section introduces an independent pricing assumption and examines how it changes the investment conclusion.
 
-The procedure has four steps.
+The procedure has three steps.
 
-1. Start with the observed clean market price, $P_{\mathrm{mkt}}=94.085$.
-
-2. Use the same three annual cash flows that will be used in the default model to solve for $y_{\mathrm{teach}}$. The price-consistent benchmark spread is
-
-$$
-s_{\mathrm{mkt}}^{\mathrm{teach}}
-=y_{\mathrm{teach}}-y_{\mathrm{rf}}.
-$$
-
-For the Ford bond, $y_{\mathrm{teach}}$ is `r fmt_pct(ford_teaching_ytm, 4)` and $s_{\mathrm{mkt}}^{\mathrm{teach}}$ is `r fmt_bps(ford_teaching_spread, 2)` basis points. The reported 5.279% yield remains part of the market-data record, but it is not used in this comparison because it is based on bond conventions outside the annual teaching grid.
-
-3. Choose a pricing view for default and recovery. Reprice the bond under that view, solve for the model-implied yield, and compute the model-implied spread:
+1. **Carry forward the market references.** The observed clean price is $P_{\mathrm{mkt}}=94.085$. From that price and the simplified annual cash flows, @sec-ford-snapshot obtained $y_{\mathrm{benchmark}}=$ `r fmt_pct(ford_benchmark_ytm, 4)` and $s_{\mathrm{benchmark}}=$ `r fmt_bps(ford_benchmark_spread, 2)` basis points. The reported yield remains part of the source record; the benchmark yield is the calculated reference compatible with our valuation schedule.
+2. **Specify an independent credit view.** Choose $h_{\mathrm{analyst}}$ and recovery $R$, calculate $P_{\mathrm{model}}(h,R)$, and solve for the yield on the same promised cash flows at that price. The model spread is $s_{\mathrm{model}}(h,R)=y_{\mathrm{model}}(h,R)-r$.
+3. **Compare the two valuations.** Measure the difference in spread units and in price units,
 
 $$
-s_{\mathrm{model}}(h,R)=y_{\mathrm{model}}(h,R)-y_{\mathrm{rf}}.
+\begin{aligned}
+\mathrm{spread\ gap}&=s_{\mathrm{benchmark}}-s_{\mathrm{model}}(h,R),\\
+\mathrm{price\ gap}&=P_{\mathrm{model}}(h,R)-P_{\mathrm{mkt}}.
+\end{aligned}
 $$
 
-4. Compare the price-consistent teaching spread with the model spread:
+The analyst's $h$ is a risk-neutral pricing input, just as $h_{\mathrm{approx}}$ and $h_{\mathrm{cal}}$ were in @sec-ford-snapshot. Its distinguishing feature is the independent credit judgment behind it. A historical PD can inform that judgment, but translating it into this valuation framework requires an explicit treatment of compensation for default risk and consistency of horizon and recovery assumptions.
 
-$$
-\mathrm{spread\ gap}=s_{\mathrm{mkt}}^{\mathrm{teach}}-s_{\mathrm{model}}(h,R).
-$$
+**A decision rule with a neutral band**
 
-A positive spread gap means that the price-consistent market benchmark offers more spread than the model requires. In price terms, that corresponds to a model fair price above the observed market price. The same comparison can be written as:
+A positive spread gap means that the market benchmark offers more spread than the model requires. A negative gap means that it offers less. For these same promised cash flows, a higher yield corresponds to a lower price, so the price gap and spread gap have the same sign. The size of the spread gap determines our classification.
 
-$$
-\mathrm{price\ gap}=P_{\mathrm{model}}(h,R)-P_{\mathrm{mkt}}.
-$$
-
-Positive spread gap and positive price gap both point to the same conclusion. The bond looks cheap under that default assumption. Negative values point to an expensive bond under that assumption. This agreement follows from using the same coupon, maturity, face value, and payment frequency to convert both prices into yields.
+We adopt a neutral band of $\pm5$ basis points. A gap strictly above $+5$ basis points is classified as cheap under the analyst's view; a gap strictly below $-5$ basis points is classified as expensive. Both endpoints belong to the neutral interval. The five-basis-point threshold is an illustrative decision assumption. In a market application, its calibration would require evidence about bid-ask spreads, trading costs, and model uncertainty.
 
 ```{r}
+relative_value_threshold <- 0.0005
+
+relative_value_signal <- function(gap, band = relative_value_threshold) {
+  ifelse(
+    gap > band, "Cheap on this view",
+    ifelse(gap < -band, "Expensive on this view", "Near fair value")
+  )
+}
+
 relative_value_reading_rule <- data.frame(
-  Condition = c(
-    "$s_{mkt}^{teach}>s_{model}$ and $P_{model}>P_{mkt}$",
-    "$s_{mkt}^{teach}<s_{model}$ and $P_{model}<P_{mkt}$",
-    "Gap inside the neutral band"
+  `Spread gap (bps)` = c(
+    "Strictly above +5",
+    "From -5 to +5, including both endpoints",
+    "Strictly below -5"
   ),
   Signal = c(
-    "Cheap under the analyst's credit view",
-    "Expensive under the analyst's credit view",
-    "Near fair value in this simplified framework"
+    "Cheap on this view",
+    "Near fair value",
+    "Expensive on this view"
   ),
   Interpretation = c(
-    "The market pays more spread than the model requires, and the model values the bond above its market price.",
-    "The market pays less spread than the model requires, and the model values the bond below its market price.",
-    "The difference is too small to support a strong conclusion after bid-ask spreads and model uncertainty."
-  )
+    "Market compensation exceeds the model requirement by more than the threshold; model price is above market price.",
+    "The spread difference is within the assumed neutral band, regardless of its sign.",
+    "Market compensation falls short of the model requirement by more than the threshold; model price is below market price."
+  ),
+  check.names = FALSE
 )
-
 kable(
   relative_value_reading_rule,
-  caption = "Reading rule for the Ford relative-value exercise.",
-  escape = FALSE
+  caption = "Reading rule for the Ford relative-value exercise."
 )
 ```
 
-Use the Ford bond as the example. Suppose an analyst believes the fair annual conditional default probability is 1.00%, 2.00%, or 3.00%, with the same 40% recovery and 3-year Treasury benchmark. We also use a 5 basis point neutral band. A spread gap inside that band is treated as near fair value because tiny differences have little economic meaning once bid-ask spreads and model uncertainty are considered. The model-implied price, price gap, spread, and spread gap under each view are calculated against the price-consistent teaching benchmark:
+**Working through a 2% default view**
+
+Suppose the analyst selects $h_{\mathrm{analyst}}=2\%$ per year and recovery $R=40\%$. Keep the Treasury rate at 4.09%. Using the risky-bond formula from @sec-ford-snapshot,
+
+$$
+P_{\mathrm{model}}(h,R)=
+\sum_{t=1}^{3}
+\frac{2.90(1-h)^t+100R(1-h)^{t-1}h}{1.0409^t}
++\frac{100(1-h)^3}{1.0409^3}.
+$$
+
+At $h=0.02$, annual conditional survival is $0.98$ and recovery on default is 40 per 100 of face value. Substitution gives
+
+$$
+\begin{aligned}
+P_{\mathrm{model}}(0.02,0.40)={}&
+\frac{2.90(0.98)+40(0.02)}{1.0409}\\
+&+\frac{2.90(0.98)^2+40(0.98)(0.02)}{1.0409^2}\\
+&+\frac{102.90(0.98)^3+40(0.98)^2(0.02)}{1.0409^3}.
+\end{aligned}
+$$
+
+We calculate this price and then find the yield that discounts the promised payments to the same value.
 
 ```{r}
-analyst_h <- c(0.01, 0.02, 0.03)
-relative_value_threshold <- 0.0005
-relative_value <- data.frame(
-  analyst_h = analyst_h,
-  model_price = sapply(analyst_h, function(h) {
-    price_coupon_defaultable(
-      face = 100,
-      coupon_rate = ford_inputs$coupon_rate,
-      r = ford_inputs$treasury_3y,
-      recovery = ford_inputs$recovery,
-      h = rep(h, ford_inputs$teaching_maturity_years)
-    )
-  })
+ford_analyst_h <- 0.02
+ford_analyst_price <- price_coupon_defaultable(
+  face = 100,
+  coupon_rate = ford_inputs$coupon_rate,
+  r = ford_inputs$treasury_3y,
+  recovery = ford_inputs$recovery,
+  h = rep(ford_analyst_h, ford_inputs$model_maturity_years)
 )
+ford_analyst_yield <- coupon_bond_ytm(
+  price = ford_analyst_price,
+  face = 100,
+  coupon_rate = ford_inputs$coupon_rate,
+  maturity = ford_inputs$model_maturity_years
+)
+ford_analyst_spread <- ford_analyst_yield - ford_inputs$treasury_3y
+ford_analyst_price_gap <- ford_analyst_price - ford_inputs$clean_mid_price
+ford_analyst_spread_gap <- ford_benchmark_spread - ford_analyst_spread
+```
+
+The model price is `r fmt_price(ford_analyst_price, 4)` per 100 of face value. Its yield solves
+
+$$
+`r fmt_price(ford_analyst_price, 4)`
+\approx\frac{2.90}{1+y_{\mathrm{model}}}
++\frac{2.90}{(1+y_{\mathrm{model}})^2}
++\frac{102.90}{(1+y_{\mathrm{model}})^3}.
+$$
+
+Numerical solution gives $y_{\mathrm{model}}(0.02,0.40)=$ `r fmt_pct(ford_analyst_yield, 4)` per year. The spread and the two gaps follow directly,
+
+$$
+\begin{aligned}
+s_{\mathrm{model}}(0.02,0.40)
+&=y_{\mathrm{model}}(0.02,0.40)-r\\
+&\approx `r fmt_num(ford_analyst_yield, 8)`-0.0409\\
+&=`r fmt_num(ford_analyst_spread, 8)`
+\approx `r fmt_bps(ford_analyst_spread, 2)`\text{ bps},\\[4pt]
+\mathrm{price\ gap}
+&=P_{\mathrm{model}}-P_{\mathrm{mkt}}\\
+&\approx `r fmt_price(ford_analyst_price, 4)`-94.085\\
+&=`r fmt_price(ford_analyst_price_gap, 4)`,\\[4pt]
+\mathrm{spread\ gap}
+&=s_{\mathrm{benchmark}}-s_{\mathrm{model}}\\
+&\approx `r fmt_bps(ford_benchmark_spread, 2)`
+-`r fmt_bps(ford_analyst_spread, 2)`\\
+&=`r fmt_bps(ford_analyst_spread_gap, 2)`\text{ bps}.
+\end{aligned}
+$$
+
+The price gap says that the analyst values the bond `r fmt_price(abs(ford_analyst_price_gap), 4)` below the market price, per 100 of face value. The spread gap says that the market offers `r fmt_bps(abs(ford_analyst_spread_gap), 2)` basis points less than this credit view requires. Since the gap lies below $-5$ basis points, the bond is expensive under the 2% default assumption. The two comparisons express the same shortfall in different units.
+
+**Comparing alternative credit views**
+
+We repeat the procedure for analyst assumptions of 1% and 3%. We also include $h_{\mathrm{cal}}=$ `r fmt_pct(ford_implied_h, 4)` as a consistency check. That value was chosen to reproduce the market price, so its row should have zero price and spread gaps. It is displayed as "Consistent with market price" to distinguish calibration from an independent assessment of fair value.
+
+```{r}
+relative_value <- data.frame(
+  h = c(0.01, ford_implied_h, 0.02, 0.03),
+  source = c("Analyst assumption", "Price calibration",
+             "Analyst assumption", "Analyst assumption")
+)
+relative_value$model_price <- sapply(relative_value$h, function(h) {
+  price_coupon_defaultable(
+    face = 100,
+    coupon_rate = ford_inputs$coupon_rate,
+    r = ford_inputs$treasury_3y,
+    recovery = ford_inputs$recovery,
+    h = rep(h, ford_inputs$model_maturity_years)
+  )
+})
 relative_value$model_yield <- sapply(relative_value$model_price, function(price) {
   coupon_bond_ytm(
     price = price,
     face = 100,
     coupon_rate = ford_inputs$coupon_rate,
-    maturity = ford_inputs$teaching_maturity_years
+    maturity = ford_inputs$model_maturity_years
   )
 })
 relative_value$model_spread <- relative_value$model_yield - ford_inputs$treasury_3y
 relative_value$model_minus_market_price <- relative_value$model_price -
   ford_inputs$clean_mid_price
-relative_value$teaching_minus_model_spread <- ford_teaching_spread -
+relative_value$benchmark_minus_model_spread <- ford_benchmark_spread -
   relative_value$model_spread
-relative_value$signal <- ifelse(
-  relative_value$teaching_minus_model_spread > relative_value_threshold,
-  "Cheap on this view",
-  ifelse(
-    relative_value$teaching_minus_model_spread < -relative_value_threshold,
-    "Expensive on this view",
-    "Near fair value"
+relative_value$signal <- relative_value_signal(
+  relative_value$benchmark_minus_model_spread
+)
+calibrated_row <- relative_value$source == "Price calibration"
+relative_value$reading <- relative_value$signal
+relative_value$reading[calibrated_row] <- "Consistent with market price"
+
+# Root-finding tolerance affects the display of zero, not the valuation.
+display_zero <- function(x, tolerance = 1e-8) {
+  ifelse(abs(x) < tolerance, 0, x)
+}
+stopifnot(
+  abs(relative_value$model_minus_market_price[calibrated_row]) < 1e-8,
+  abs(relative_value$benchmark_minus_model_spread[calibrated_row]) < 1e-10,
+  all(sign(relative_value$model_minus_market_price[!calibrated_row]) ==
+      sign(relative_value$benchmark_minus_model_spread[!calibrated_row])),
+  identical(
+    relative_value_signal(c(-0.000501, -0.0005, 0, 0.0005, 0.000501)),
+    c("Expensive on this view", "Near fair value", "Near fair value",
+      "Near fair value", "Cheap on this view")
   )
 )
-
-relative_value$price_and_spread_signals_agree <-
-  sign(relative_value$model_minus_market_price) ==
-  sign(relative_value$teaching_minus_model_spread)
-stopifnot(all(relative_value$price_and_spread_signals_agree))
-
-ford_break_even_model_yield <- coupon_bond_ytm(
-  price = ford_model_price_at_implied_h,
-  face = 100,
-  coupon_rate = ford_inputs$coupon_rate,
-  maturity = ford_inputs$teaching_maturity_years
-)
-ford_break_even_model_spread <- ford_break_even_model_yield -
-  ford_inputs$treasury_3y
-ford_break_even_price_gap <- ford_model_price_at_implied_h -
-  ford_inputs$clean_mid_price
-ford_break_even_spread_gap <- ford_teaching_spread -
-  ford_break_even_model_spread
-stopifnot(
-  abs(ford_break_even_price_gap) < 1e-8,
-  abs(ford_break_even_spread_gap) < 1e-10
-)
-ford_break_even_price_gap_display <- ifelse(
-  abs(ford_break_even_price_gap) < 1e-8,
-  0,
-  ford_break_even_price_gap
-)
-ford_break_even_spread_gap_display <- ifelse(
-  abs(ford_break_even_spread_gap) < 1e-10,
-  0,
-  ford_break_even_spread_gap
-)
-
-relative_value_table <- data.frame(
-  h = fmt_pct(relative_value$analyst_h, 2),
-  model_price = fmt_price(relative_value$model_price, 3),
-  price_gap = fmt_price(relative_value$model_minus_market_price, 3),
-  model_spread = paste0(fmt_bps(relative_value$model_spread, 1), " bps"),
-  spread_gap = paste0(fmt_bps(relative_value$teaching_minus_model_spread, 1), " bps"),
-  signal = relative_value$signal
-)
-names(relative_value_table) <- c(
-  "Analyst h",
-  "Model price",
-  "Model - market price",
-  "Model spread",
-  "Teaching - model spread",
-  "Signal"
-)
-kable(relative_value_table, caption = "Relative-value interpretation under alternative default assumptions.")
 ```
 
-The price-implied default rate provides a direct consistency check. At $h=$ `r fmt_pct(ford_implied_h, 4)`, the model price is `r fmt_price(ford_model_price_at_implied_h, 4)` and the price gap is `r fmt_price(ford_break_even_price_gap_display, 4)`. The model spread is `r fmt_bps(ford_break_even_model_spread, 2)` basis points and the spread gap is `r fmt_bps(ford_break_even_spread_gap_display, 2)` basis points. Both gaps are zero at the same $h$ because they use the same annual cash flows.
+```{r}
+#| label: tbl-ford-relative-value
+relative_value_table <- data.frame(
+  h = fmt_pct(relative_value$h, 4),
+  model_price = fmt_price(relative_value$model_price, 4),
+  price_gap = fmt_price(display_zero(relative_value$model_minus_market_price), 4),
+  model_spread = fmt_bps(relative_value$model_spread, 2),
+  spread_gap = fmt_bps(display_zero(relative_value$benchmark_minus_model_spread), 2),
+  reading = relative_value$reading
+)
+names(relative_value_table) <- c(
+  "$h$", "Model price", "Price gap", "Model spread (bps)",
+  "Spread gap (bps)", "Interpretation"
+)
+kable(
+  relative_value_table,
+  caption = "Relative value under analyst assumptions and the price-calibrated default probability.",
+  escape = FALSE
+)
+```
 
-Read the first row carefully. With an annual conditional default probability of 1.00%, the model price is above the market price. The model also says that the fair spread should be below the price-consistent teaching spread. Those two facts are the same relative-value signal expressed in two units. The market price is low relative to the model price, and its compatible teaching spread is high relative to the model spread. Under this view, the bond looks cheap.
+In @tbl-ford-relative-value, the 1% assumption values the bond above its market price and produces a spread gap above the neutral band. The bond looks cheap under that view. The 3% assumption requires more compensation than the market offers and produces a gap below the band, so the same bond looks expensive. The worked 2% case also falls in the expensive category. The calibrated row matches both references by construction. Agreement in that row verifies the calculations; the independent assumptions determine the investment assessment.
 
-Now read the last row. With an annual conditional default probability of 3.00%, the model requires more spread than the market offers. The model price falls below the market price. Under this more pessimistic default view, the same bond looks expensive.
+@fig-ford-relative-value shows the same comparisons in spread units. The gray band extends five basis points on either side of the benchmark. Because the gap is benchmark minus model spread, a bar below the band corresponds to the cheap classification and a bar above the band corresponds to the expensive classification. The gray calibrated bar meets the benchmark line.
 
-The important point is that the trade signal depends on the analyst's credit view. The price-consistent teaching spread is fixed by the observed price and the annual cash-flow grid. The model spread changes with the assumed default probability and recovery rate.
+```{r}
+#| label: fig-ford-relative-value
+#| fig-cap: "Benchmark spread and model spreads under analyst assumptions, with the price-calibrated case in gray."
+relative_value_plot <- relative_value
+relative_value_plot$position <- seq_len(nrow(relative_value_plot))
+ford_h_labels <- as.expression(lapply(relative_value_plot$h, function(x) {
+  bquote(italic(h) == .(fmt_pct(x, ifelse(abs(x - ford_implied_h) < 1e-10, 4, 0))))
+}))
 
-The middle row demonstrates the classification numerically. At a 2.00% annual conditional default probability, the model price is `r fmt_price(relative_value$model_price[2], 4)`, below the observed price of `r fmt_price(ford_inputs$clean_mid_price, 3)`. The price gap is therefore `r fmt_price(relative_value$model_minus_market_price[2], 4)`. The model spread is `r paste0(fmt_bps(relative_value$model_spread[2], 2), " bps")`, above the price-consistent teaching spread of `r paste0(fmt_bps(ford_teaching_spread, 2), " bps")`. The spread gap is `r paste0(fmt_bps(relative_value$teaching_minus_model_spread[2], 2), " bps")`, which lies outside the neutral band of plus or minus 5 basis points. Both comparisons classify the bond as expensive under the 2.00% default view.
+ggplot(relative_value_plot, aes(x = position, y = 10000 * model_spread)) +
+  annotate(
+    "rect", xmin = -Inf, xmax = Inf,
+    ymin = 10000 * (ford_benchmark_spread - relative_value_threshold),
+    ymax = 10000 * (ford_benchmark_spread + relative_value_threshold),
+    fill = "#D9D9D9", alpha = 0.55
+  ) +
+  geom_col(aes(fill = source), width = 0.58, alpha = 0.9) +
+  geom_hline(
+    yintercept = 10000 * ford_benchmark_spread,
+    color = "#C0392B", linewidth = 1, linetype = "dashed"
+  ) +
+  geom_text(aes(label = fmt_bps(model_spread, 2)), vjust = -0.6, size = 3.5) +
+  scale_x_continuous(breaks = relative_value_plot$position, labels = ford_h_labels) +
+  scale_fill_manual(values = c(
+    "Analyst assumption" = "#2C7FB8", "Price calibration" = "#777777"
+  )) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.16))) +
+  labs(
+    x = "Annual conditional default probability", y = "Spread (bps)", fill = NULL,
+    subtitle = paste0(
+      "Dashed line: benchmark ", fmt_bps(ford_benchmark_spread, 2),
+      " bps; gray band: +/-5 bps"
+    )
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    panel.grid.minor = element_blank(),
+    legend.position = "bottom",
+    legend.background = element_rect(fill = "white", color = NA)
+  )
+```
 
-Using the reported 5.279% yield would produce a smaller spread gap, while the price gap would still be measured against 94.085. That mixture would prevent the two gaps from reaching zero at the same default probability. The price-consistent benchmark avoids that contradiction.
+@fig-ford-relative-value-price-gap places the same four cases in price units. Positive values indicate a model valuation above the observed price, while negative values indicate a valuation below it. For the three independent assumptions shown here, each spread gap is outside the neutral band, so the price signs agree with the cheap or expensive labels. Classification still uses the spread threshold; a small price difference alone would require checking the corresponding spread gap.
 
-This is the practical relative-value workflow. The analyst does not ask whether the bond has a high yield in isolation. The analyst asks whether the observed compensation is high or low relative to a defended credit view. If the default and recovery assumptions are not defensible, the cheap-or-expensive label is not defensible either.
+```{r}
+#| label: fig-ford-relative-value-price-gap
+#| fig-cap: "Model price minus market price for the same four default assumptions."
+relative_value_plot$price_gap_display <- display_zero(
+  relative_value_plot$model_minus_market_price
+)
 
-Recovery is part of that credit view. The same market price can imply a different default rate when recovery changes. A lower recovery means a higher loss given default, so a smaller default probability can explain the same price discount. A higher recovery means a lower loss given default, so the same observed price requires more default risk.
+ggplot(relative_value_plot, aes(x = position, y = price_gap_display)) +
+  geom_col(aes(fill = source), width = 0.58, alpha = 0.9) +
+  geom_hline(yintercept = 0, color = "#333333", linewidth = 0.7) +
+  geom_point(
+    data = subset(relative_value_plot, source == "Price calibration"),
+    color = "#777777", size = 3.5
+  ) +
+  geom_text(
+    aes(label = fmt_price(price_gap_display, 4)),
+    vjust = ifelse(relative_value_plot$price_gap_display >= 0, -0.8, 1.5),
+    size = 3.5
+  ) +
+  scale_x_continuous(breaks = relative_value_plot$position, labels = ford_h_labels) +
+  scale_fill_manual(values = c(
+    "Analyst assumption" = "#2C7FB8", "Price calibration" = "#777777"
+  )) +
+  scale_y_continuous(expand = expansion(mult = c(0.2, 0.2))) +
+  labs(
+    x = "Annual conditional default probability",
+    y = "Model minus market price (per 100)", fill = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    panel.grid.minor = element_blank(),
+    legend.position = "bottom",
+    legend.background = element_rect(fill = "white", color = NA)
+  )
+```
 
-The next table keeps the Ford market price fixed and changes only the recovery assumption. It also shows the relative-value signal if the analyst's default view is fixed at a 2.00% annual conditional default probability.
+The paired graphs show why the cash-flow convention is kept fixed. Both gaps reach zero at the calibrated probability. Using the reported yield for the spread comparison while retaining the observed price and the simplified cash flows for valuation would break that agreement. The benchmark yield allows us to express one comparison consistently in two units.
+
+**Separating two recovery exercises**
+
+Recovery is also part of the credit view. A larger loss on each default allows a smaller default probability to explain a given price discount. We examine this relationship in two distinct exercises.
+
+In **exercise A**, keep the observed price at 94.085 and recalibrate $h_{\mathrm{cal}}(R)$ for each recovery assumption. The question is which default probability reproduces that price. In **exercise B**, hold the analyst's $h=2\%$ fixed and change recovery. Recalculate the model price, its yield and spread, and the gap against the unchanged benchmark. This second exercise asks how the investment conclusion responds to loss severity.
+
+To make the distinction concrete, take $R=20\%$. Recovery on default is now 20 per 100 of face value. Exercise A solves
+
+$$
+\begin{aligned}
+94.085=P_{\mathrm{model}}(h,0.20)={}&
+\frac{2.90(1-h)+20h}{1.0409}\\
+&+\frac{2.90(1-h)^2+20(1-h)h}{1.0409^2}\\
+&+\frac{102.90(1-h)^3+20(1-h)^2h}{1.0409^3}.
+\end{aligned}
+$$
+
+Exercise B instead substitutes $h=0.02$ into that pricing formula,
+
+$$
+\begin{aligned}
+P_{\mathrm{model}}(0.02,0.20)={}&
+\frac{2.90(0.98)+20(0.02)}{1.0409}\\
+&+\frac{2.90(0.98)^2+20(0.98)(0.02)}{1.0409^2}\\
+&+\frac{102.90(0.98)^3+20(0.98)^2(0.02)}{1.0409^3}.
+\end{aligned}
+$$
+
+The code carries out both exercises for each recovery assumption.
 
 ```{r}
 recovery_grid <- c(0.20, 0.40, 0.60)
@@ -1883,7 +2224,7 @@ recovery_sensitivity <- data.frame(
       coupon_rate = ford_inputs$coupon_rate,
       r = ford_inputs$treasury_3y,
       recovery = rec,
-      maturity = ford_inputs$teaching_maturity_years
+      maturity = ford_inputs$model_maturity_years
     )
   }),
   model_price = sapply(recovery_grid, function(rec) {
@@ -1892,7 +2233,7 @@ recovery_sensitivity <- data.frame(
       coupon_rate = ford_inputs$coupon_rate,
       r = ford_inputs$treasury_3y,
       recovery = rec,
-      h = rep(recovery_sensitivity_h, ford_inputs$teaching_maturity_years)
+      h = rep(recovery_sensitivity_h, ford_inputs$model_maturity_years)
     )
   })
 )
@@ -1901,133 +2242,73 @@ recovery_sensitivity$model_yield <- sapply(recovery_sensitivity$model_price, fun
     price = price,
     face = 100,
     coupon_rate = ford_inputs$coupon_rate,
-    maturity = ford_inputs$teaching_maturity_years
+    maturity = ford_inputs$model_maturity_years
   )
 })
 recovery_sensitivity$model_spread <- recovery_sensitivity$model_yield -
   ford_inputs$treasury_3y
-recovery_sensitivity$teaching_minus_model_spread <- ford_teaching_spread -
+recovery_sensitivity$benchmark_minus_model_spread <- ford_benchmark_spread -
   recovery_sensitivity$model_spread
-recovery_sensitivity$signal <- ifelse(
-  recovery_sensitivity$teaching_minus_model_spread > relative_value_threshold,
-  "Cheap on this view",
-  ifelse(
-    recovery_sensitivity$teaching_minus_model_spread < -relative_value_threshold,
-    "Expensive on this view",
-    "Near fair value"
-  )
+recovery_sensitivity$signal <- relative_value_signal(
+  recovery_sensitivity$benchmark_minus_model_spread
 )
+recovery_20 <- subset(recovery_sensitivity, recovery == 0.20)
+```
 
+For exercise A, the numerical solution is $h_{\mathrm{cal}}(0.20)=$ `r fmt_pct(recovery_20$price_implied_h, 4)` per year. It reproduces 94.085 at 20% recovery. For exercise B, the fixed 2% default view produces a price of `r fmt_price(recovery_20$model_price, 4)`. Its yield solves
+
+$$
+`r fmt_price(recovery_20$model_price, 4)`
+\approx\frac{2.90}{1+y_{\mathrm{model}}}
++\frac{2.90}{(1+y_{\mathrm{model}})^2}
++\frac{102.90}{(1+y_{\mathrm{model}})^3}.
+$$
+
+The solution is $y_{\mathrm{model}}(0.02,0.20)=$ `r fmt_pct(recovery_20$model_yield, 4)`. Converting it to a spread and comparing with the benchmark gives
+
+$$
+\begin{aligned}
+s_{\mathrm{model}}(0.02,0.20)
+&=y_{\mathrm{model}}(0.02,0.20)-r\\
+&\approx `r fmt_num(recovery_20$model_yield, 8)`-0.0409\\
+&\approx `r fmt_bps(recovery_20$model_spread, 2)`\text{ bps},\\
+\mathrm{spread\ gap}
+&=s_{\mathrm{benchmark}}-s_{\mathrm{model}}(0.02,0.20)\\
+&\approx `r fmt_bps(ford_benchmark_spread, 2)`
+-`r fmt_bps(recovery_20$model_spread, 2)`\\
+&=`r fmt_bps(recovery_20$benchmark_minus_model_spread, 2)`\text{ bps}.
+\end{aligned}
+$$
+
+The gap lies below the neutral band, giving an expensive classification under the 2% default view and 20% recovery. The remaining recovery rows repeat the same operations. In the table, the column marked A reports the recalibrated probability. The three columns marked B use the fixed analyst probability and report its model spread, spread gap, and classification.
+
+```{r}
+#| label: tbl-ford-recovery
 recovery_sensitivity_table <- data.frame(
   Recovery = fmt_pct(recovery_sensitivity$recovery, 0),
-  Price_implied_h = fmt_pct(recovery_sensitivity$price_implied_h, 3),
-  Model_spread_at_2pct_h = paste0(fmt_bps(recovery_sensitivity$model_spread, 1), " bps"),
-  Teaching_minus_model_spread = paste0(fmt_bps(recovery_sensitivity$teaching_minus_model_spread, 1), " bps"),
+  Calibrated_h = fmt_pct(recovery_sensitivity$price_implied_h, 4),
+  Model_spread = fmt_bps(recovery_sensitivity$model_spread, 2),
+  Spread_gap = fmt_bps(recovery_sensitivity$benchmark_minus_model_spread, 2),
   Signal = recovery_sensitivity$signal
 )
 names(recovery_sensitivity_table) <- c(
-  "Recovery",
-  "Price-implied h",
-  "Model spread at h = 2%",
-  "Teaching - model spread",
-  "Signal"
+  "Recovery", "A: calibrated $h$", "B: model spread (bps)",
+  "B: spread gap (bps)", "B: signal"
 )
-kable(recovery_sensitivity_table, caption = "Recovery sensitivity for the Ford relative-value signal.")
+kable(
+  recovery_sensitivity_table,
+  caption = "Recovery sensitivity: A recalibrates default probability; B holds the analyst's default probability at 2%.",
+  escape = FALSE
+)
 ```
 
-The recovery assumption changes both sides of the interpretation. It changes the default rate implied by the market price, and it changes the model spread required for a fixed analyst default view. This is why recovery deserves the same attention as the PD assumption in credit-spread work.
+Read the A column downwards. Increasing recovery from 20% to 60% raises the calibrated annual default probability from `r fmt_pct(recovery_sensitivity$price_implied_h[1], 3)` to `r fmt_pct(recovery_sensitivity$price_implied_h[3], 3)`. When less is lost per default, more default risk is required to explain the same observed price.
 
-The direction is worth making explicit. With 20% recovery, the price-implied default rate is `r fmt_pct(recovery_sensitivity$price_implied_h[1], 3)`. With 60% recovery, it rises to `r fmt_pct(recovery_sensitivity$price_implied_h[3], 3)`. The same bond price requires more default probability when the assumed loss per default is smaller.
+The B columns answer a different question. At a fixed 2% default probability, higher recovery makes the bond more valuable and reduces its required yield spread. At 60% recovery, the market benchmark exceeds the model spread by `r fmt_bps(recovery_sensitivity$benchmark_minus_model_spread[3], 2)` basis points, which is above the neutral band. The bond then looks cheap under that view. This change shows why a recommendation needs a defensible recovery assumption as well as a default probability.
 
-```{r}
-#| label: fig-ford-relative-value
-#| fig-cap: "Price-consistent teaching spread compared with model-implied spreads under different default assumptions."
-relative_value_plot <- relative_value
-relative_value_plot$h_label <- factor(
-  paste0(fmt_pct(relative_value_plot$analyst_h, 1), " h"),
-  levels = paste0(fmt_pct(relative_value_plot$analyst_h, 1), " h")
-)
+The Ford example uses three annual periods, a constant conditional default probability, a single Treasury rate, fixed recovery, and the observed clean price as an anchor. A trading desk would extend the calculation to accrued interest, exact payment dates, day-count conventions, the full discount curve, liquidity, seniority, covenants, taxes, funding costs, and relevant CDS quotes. Those inputs help separate compensation for default from the other components of a traded spread.
 
-ggplot(relative_value_plot, aes(x = h_label, y = 10000 * model_spread)) +
-  geom_col(fill = "#2C7FB8", alpha = 0.88, width = 0.58) +
-  geom_text(
-    aes(label = paste0(fmt_bps(model_spread, 1), " bps")),
-    vjust = -0.45,
-    size = 3.3
-  ) +
-  geom_hline(
-    yintercept = 10000 * ford_teaching_spread,
-    color = "#C0392B",
-    linewidth = 1,
-    linetype = "dashed"
-  ) +
-  annotate(
-    "text",
-    x = 1.15,
-    y = 10000 * ford_teaching_spread - 18,
-    label = paste0("Price-consistent spread = ", fmt_bps(ford_teaching_spread, 1), " bps"),
-    size = 3.4
-  ) +
-  labs(
-    x = "Analyst default assumption",
-    y = "Spread (bps)"
-  ) +
-  coord_cartesian(ylim = c(0, max(10000 * relative_value_plot$model_spread, 10000 * ford_teaching_spread) + 35)) +
-  theme_minimal(base_size = 12) +
-  theme(panel.grid.minor = element_blank())
-```
-
-The dashed red line is the price-consistent teaching spread derived from the observed clean price. The blue bars are model-implied spreads under alternative default assumptions. When a bar is below the red line, the market price offers more spread than the model requires. When a bar is above the red line, the market compensation is too low for that default view.
-
-The same comparison can be shown in price units.
-
-```{r}
-#| label: fig-ford-relative-value-price-gap
-#| fig-cap: "Model price minus market price under different default assumptions."
-relative_value_plot$price_signal <- ifelse(
-  relative_value_plot$model_minus_market_price >= 0,
-  "Model price above market",
-  "Model price below market"
-)
-
-ggplot(relative_value_plot, aes(x = h_label, y = model_minus_market_price, fill = price_signal)) +
-  geom_col(alpha = 0.9, width = 0.58) +
-  geom_hline(yintercept = 0, color = "#2C3E50", linewidth = 0.8) +
-  geom_text(
-    aes(label = fmt_price(model_minus_market_price, 2)),
-    vjust = ifelse(relative_value_plot$model_minus_market_price >= 0, -0.45, 1.25),
-    size = 3.3
-  ) +
-  scale_fill_manual(
-    values = c(
-      "Model price above market" = "#2C7FB8",
-      "Model price below market" = "#C0392B"
-    )
-  ) +
-  labs(
-    x = "Analyst default assumption",
-    y = "Model price minus market price",
-    fill = NULL
-  ) +
-  coord_cartesian(
-    ylim = c(
-      min(relative_value_plot$model_minus_market_price) - 0.35,
-      max(relative_value_plot$model_minus_market_price) + 0.35
-    )
-  ) +
-  theme_minimal(base_size = 12) +
-  theme(
-    panel.grid.minor = element_blank(),
-    legend.position = "bottom",
-    legend.background = element_rect(fill = "white", color = "white")
-  )
-```
-
-Positive bars mean that the analyst's model values the bond above the market price. That is the price version of a cheap-bond signal. Negative bars mean that the model values the bond below the market price. That is the price version of an expensive-bond signal.
-
-This is a useful relative-value discipline, but it is still a simplified model. The Ford example uses an annual teaching grid, a flat conditional default probability, a single Treasury benchmark, fixed recovery, and a clean-price anchor. A trading desk would also check accrued interest, the full risk-free curve, coupon dates, day-count conventions, bid-ask spreads, liquidity, seniority, covenants, taxes, funding costs, ratings migration, and whether a comparable CDS quote exists. These items can make the reported market yield differ from the teaching-grid yield and can make a traded spread exceed default-loss compensation even when the bond is fairly priced.
-
-The model therefore gives a testable credit view. If the analyst can defend the default probability, recovery rate, and curve inputs, then the spread gap becomes a disciplined measure of compensation. If those inputs are weak, the cheap-or-expensive conclusion is weak as well.
+Within the stated assumptions, the investment conclusion is explicit. At 40% recovery, a 1% annual pricing PD supports a cheap classification, while 2% or 3% supports an expensive classification. The price-calibrated probability simply locates agreement with the observed quote. An investment decision gains substance when independent credit evidence supports a pricing assumption and the resulting spread advantage remains meaningful after costs and uncertainty.
 
 ## What this chapter adds
 
@@ -2062,14 +2343,14 @@ credit_spread_checklist <- data.frame(
     "discount factors or benchmark yield",
     "price-consistent yield and spread",
     "recovery rate and loss given default",
-    "spread-implied h or PD",
+    "spread-implied $h$ or PD",
     "model price, fair spread, or fair CDS spread",
     "spread gap and price gap",
     "robust, fragile, or inconclusive signal"
   )
 )
 names(credit_spread_checklist) <- c("Step", "Analyst question", "Output")
-kable(credit_spread_checklist, caption = "Credit-spread and CDS valuation checklist.")
+kable(credit_spread_checklist, caption = "Credit-spread and CDS valuation checklist.", escape = FALSE)
 ```
 
 The key ideas are:
