@@ -173,10 +173,10 @@ portfolio_losses <- function(default_matrix, ead, recovery) {
   as.numeric(default_matrix %*% lgd_amount)
 }
 
-loss_risk_summary <- function(losses) {
-  var_95 <- unname(quantile(losses, 0.95, type = 1))
-  var_99 <- unname(quantile(losses, 0.99, type = 1))
-  var_999 <- unname(quantile(losses, 0.999, type = 1))
+loss_risk_summary <- function(losses, confidence = c(0.95, 0.99, 0.999)) {
+  var_95 <- unname(quantile(losses, confidence[1], type = 1))
+  var_99 <- unname(quantile(losses, confidence[2], type = 1))
+  var_999 <- unname(quantile(losses, tail(confidence, 1), type = 1))
 
   c(
     expected_loss = mean(losses),
@@ -192,6 +192,8 @@ loss_risk_summary <- function(losses) {
 ```
 
 In an applied model, $\rho$ must be defended. It is a portfolio dependence assumption, so it should come from evidence, policy, or a transparent sensitivity exercise. The chapter treats $\rho$ as a controlled input because the pedagogical goal is to isolate the effect of co-default behavior on losses.
+
+<!-- result: correlation-selection -->
 
 ```{r rho-selection-table}
 rho_selection_table <- data.frame(
@@ -227,6 +229,8 @@ kable(
 ```
 
 A good credit report would state the base value of $\rho$, explain why it is reasonable for the portfolio, and show how the loss tail changes when $\rho$ moves. That is why the examples below repeatedly change $\rho$ while holding the marginal PDs fixed. The exercise is not cosmetic. It reveals how much of the portfolio loss comes from default clustering rather than from the individual default probabilities alone.
+
+<!-- result: credit-risk-pipeline -->
 
 ```{r}
 #| label: fig-copula-credit-risk-pipeline
@@ -288,6 +292,8 @@ The workflow separates marginal default risk, co-default behavior, and loss seve
 Co-default behavior enters through the copula correlation $\rho$. The parameter $\rho$ controls how strongly the firms' credit-state scores share common shocks. When $\rho$ is higher, weak credit states tend to arrive for several firms in the same scenario. Lower values of the credit-state score mean weaker credit conditions, and default occurs when the score falls below its threshold. Loss severity comes from exposures and recoveries. After defaults are simulated, exposures and recoveries convert each default event into a money loss.
 
 This separation is why copulas are useful in credit risk. We can hold each firm's default probability fixed and change the common-shock correlation. When the tail of the loss distribution changes, joint default behavior drives that change.
+
+<!-- result: copula-inputs -->
 
 ```{r}
 kable(

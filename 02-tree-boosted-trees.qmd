@@ -10,6 +10,8 @@ The code objects used in this section come from the encoded training and test ma
 
 Before following one applicant through the trees, we fix the XGBoost settings. The names in the next table are the argument names used by the `xgboost` package. Two of them are especially important for the mechanics below. `eta` is the learning rate, and `lambda` is a regularization penalty that discourages overly large leaf corrections.
 
+<!-- result: boosting-settings -->
+
 ```{r XGBoost path settings}
 xgb_params <- list(
   objective = "binary:logistic",
@@ -75,6 +77,8 @@ knitr::kable(
 ```
 
 The starting point is the training-sample default rate, `r fmt_pct(xgb_base_pd, 2)`. On the score scale, this is `r fmt_num(xgb_base_score, 4)`. A negative score corresponds to a PD below 50% because the training sample contains more non-defaults than defaults.
+
+<!-- result: checkpoint-applicants -->
 
 ```{r XGBoost checkpoint path}
 xgb_checkpoint_models <- lapply(xgb_checkpoint_rounds, function(rounds) {
@@ -287,6 +291,8 @@ knitr::kable(
 
 The profile table confirms that the two checkpoint paths are built from real test-set applicants and from the same predictors used by the full logistic benchmark. These predictors are age, interest rate, grade, loan amount, income, employment length, home ownership, sex, and region. The base PD is the same for both applicants because round 0 has not used applicant-specific tree corrections yet. After boosting begins, the paths move in different directions. For the selected default case, XGBoost raises the predicted PD from `r fmt_pct(xgb_base_pd, 2)` to `r fmt_pct(xgb_path_pd_matrix[xgb_default_index, as.character(xgb_nrounds)], 2)`. For the selected non-default case, it lowers the predicted PD to `r fmt_pct(xgb_path_pd_matrix[xgb_nondefault_index, as.character(xgb_nrounds)], 2)`. The point is not that two applicants prove model quality; the point is that the same fitted model can push individual PDs up or down depending on the applicant's encoded characteristics.
 
+<!-- result: boosting-corrections -->
+
 ```{r XGBoost checkpoint path summaries}
 knitr::kable(
   xgb_round_path,
@@ -298,6 +304,8 @@ knitr::kable(
 The checkpoint table should be read row by row within each case. The column `checkpoint` combines two pieces of information. It reports the total number of boosted trees included in the prediction and the number of new trees added since the previous row. For example, `20 (+15 trees)` means that the prediction now uses 20 trees in total, and that 15 new trees have been added since the 5-tree checkpoint. The first row, `0 (base)`, is the base prediction before any tree is added.
 
 The columns `score_change` and `running_score` are on the log-odds score scale, not on the probability scale. The `score_change` is the movement since the previous checkpoint. A positive value pushes the applicant toward a higher predicted PD; a negative value pushes the applicant toward a lower predicted PD. The `running_score` is the cumulative score after all trees up to that checkpoint have been added. The final column, `predicted_PD`, applies the logistic transformation to that running score. This is why the score can move by additive corrections while the predicted PD remains between 0 and 1.
+
+<!-- result: log-loss -->
 
 ```{r XGBoost checkpoint loss check}
 knitr::kable(
@@ -312,6 +320,8 @@ The log-loss table checks whether those individual movements make the prediction
 To make the first two boosting rounds transparent, we separate values that come from code from values that come from algebra. The code tells us which leaf the applicant reaches and what value XGBoost stored in that leaf. The algebra then adds that leaf value to the previous score and converts the updated score into a PD. The leaf value is learned by XGBoost and extracted from the fitted model; the score update and the PD transformation are ordinary calculations.
 
 The selected default case is `xgb_default_index` = `r xgb_default_index`. This is a row index, not an XGBoost parameter. The object `xgb_test` is built from `xgb_test_matrix`, and `xgb_test_matrix` is built from `test` with `model.matrix()`. That construction preserves row order. Therefore, row `r xgb_default_index` in `test`, row `r xgb_default_index` in `xgb_test_matrix`, and row `r xgb_default_index` in `xgb_test` all describe the same selected applicant. In the calculation below, each row uses the numerical result obtained just above it. The row index selects the applicant, the prediction call returns the leaf reached by that applicant in tree 1, and the next row uses that leaf number to retrieve the score correction. The stored `leaf_value` is the correction that is added to the running score for that round; the learning-rate scaling is already reflected in the fitted XGBoost tree values extracted from the model.
+
+<!-- result: first-two-rounds -->
 
 ```{r XGBoost first five round arithmetic}
 xgb_tree_table <- as.data.frame(
@@ -534,6 +544,8 @@ knitr::kable(
 
 The table turns the first two boosting rounds into a reproducible chain. Applicant `r xgb_default_index` starts from the same base PD as everyone else, `r fmt_pct(xgb_base_pd, 2)`, which corresponds to the score $F_0 = `r fmt_num(xgb_base_score, 4)`$. The first tree sends this applicant to leaf `r xgb_round_1_leaf`, where the stored correction is `r fmt_num(xgb_round_1_leaf_value, 4)`. Adding that correction raises the score to `r fmt_num(xgb_round_1_score, 4)` and the predicted PD to `r fmt_pct(xgb_round_1_pd, 2)`. The second tree repeats the same logic. The applicant reaches leaf `r xgb_round_2_leaf`, the correction is `r fmt_num(xgb_round_2_leaf_value, 4)`, and the predicted PD rises to `r fmt_pct(xgb_round_2_pd, 2)`. This is the basic XGBoost mechanism. Each tree contributes one additional correction to the running score.
 
+<!-- result: rounds-three-to-five -->
+
 ```{r XGBoost first five round continuation}
 xgb_first_five_arithmetic <- data.frame(
   round = 0:5,
@@ -586,6 +598,8 @@ knitr::kable(
 ```
 
 The number `r fmt_num(xgb_base_score, 4)` is not a parameter inside `predict(..., predleaf = TRUE)`. That prediction call returns the leaf reached by the applicant in each tree. The base score enters in the next algebraic step, where the first leaf value is added to the previous score. The last row of the second table is the round-5 point in @fig-xgboost-boosting-workflow.
+
+<!-- result: boosting-paths -->
 
 ```{r}
 #| label: fig-xgboost-boosting-workflow

@@ -59,7 +59,7 @@ fmt_int <- function(x) {
 
 chapter2_data_url <- paste0(
   "https://raw.githubusercontent.com/",
-  "mlozanoqf/tutorial_arf/main/loan_data_ARF.rds"
+  "mlozanoqf/tutorial_arf/69b6f0b5d6358a1d9f8d9bda679961f004fda919/loan_data_ARF.rds"
 )
 chapter2_data_file <- "loan_data_ARF.rds"
 
@@ -120,6 +120,8 @@ This makes tree-based models attractive for credit scoring because credit risk i
 All models in this chapter produce the same kind of output. For applicant $i$, each model returns a predicted probability of default, denoted $\hat p_i$. What changes is the construction of $\hat p_i$. The logistic model builds it from one coefficient equation. A single tree builds it from the observed default rate in one terminal leaf. XGBoost builds it from many small trees that are added together. Since the output is still a PD, the evaluation tools from Chapter 1 remain valid.
 
 The comparison will use the same evaluation logic developed in Chapter 1:
+
+<!-- result: metrics-roadmap -->
 
 ```{r Tree chapter model metrics preview}
 tree_evaluation_preview <- data.frame(

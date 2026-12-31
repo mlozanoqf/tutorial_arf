@@ -41,10 +41,12 @@ dat$int_rate[index_NA] <- median(dat$int_rate, na.rm = TRUE)
 saveRDS(dat, "loan_data_ARF.rds")
 ```
 
+<!-- result: loan-data-structure -->
+
 ```{r Load the modified database}
 chapter1_data_url <- paste0(
   "https://raw.githubusercontent.com/",
-  "mlozanoqf/tutorial_arf/main/loan_data_ARF.rds"
+  "mlozanoqf/tutorial_arf/69b6f0b5d6358a1d9f8d9bda679961f004fda919/loan_data_ARF.rds"
 )
 chapter1_data_file <- "loan_data_ARF.rds"
 
@@ -73,6 +75,8 @@ The variable `loan_st` is dichotomous, or categorical. Our primary interest lies
 
 Several variable names can be shortened without losing their meaning. We rename them before continuing.
 
+<!-- result: variable-names -->
+
 ```{r}
 old_names <- colnames(dat)
 colnames(dat) <- c("loan_st", "l_amnt", "int", "grade", "emp_len", 
@@ -91,6 +95,8 @@ The dataset now has shorter variable names.
 
 The first 10 rows give a quick view of the variables and their coding.
 
+<!-- result: first-loans -->
+
 ```{r First 10 rows of loan data}
 knitr::kable(
   head(dat, 10),
@@ -101,21 +107,28 @@ knitr::kable(
 
 Note that `sex` is 1 for female and 0 for male. A categorical variable such as `home` can be summarized with the `CrossTable()` function.
 
+<!-- result: home-ownership-frequency -->
+
 ```{r CrossTable as a way to summarize data}
 CrossTable(dat$home)
 ```
 
 `CrossTable()` can also summarize two variables at once. Adding `loan_st` to the home-ownership table lets us compare default behavior across home-ownership categories.
 
+<!-- result: home-and-status-crosstab -->
+
 ```{r CrossTable using two dimensions}
 CrossTable(dat$home, dat$loan_st, prop.r = TRUE,
            prop.c = FALSE, prop.t = FALSE, prop.chisq = FALSE)
 ```
 
+<!-- result: home-ownership-default-rates -->
+
 ```{r Home ownership default-rate summary}
+group_variable <- "home"
 home_default_summary <- dat |>
   mutate(default = as.numeric(as.character(loan_st))) |>
-  group_by(home) |>
+  group_by(across(all_of(group_variable))) |>
   summarize(
     loans = n(),
     defaults = sum(default == 1),
@@ -126,7 +139,7 @@ home_default_summary <- dat |>
 home_default_summary |>
   mutate(default_rate = fmt_pct(default_rate, 2)) |>
   knitr::kable(
-    caption = "Default rate by home-ownership category.",
+    caption = if (group_variable == "home") "Default rate by home-ownership category." else paste("Default rate by", group_variable),
     row.names = FALSE
   )
 ```
@@ -135,13 +148,16 @@ The table reports defaults by home ownership. The row percentages in `CrossTable
 
 For numerical variables, plots are often easier to read than raw tables. The next figure shows the interest-rate distribution.
 
+<!-- result: interest-rate-histogram -->
+
 ```{r}
 #| label: fig-irh
 #| fig-cap: "Interest rate histogram."
+bin_width <- 0.5
 interest_quantiles <- quantile(dat$int, probs = c(0.25, 0.5, 0.75), na.rm = TRUE)
 
 ggplot(dat, aes(x = int)) + 
-  geom_histogram(aes(y=..density..), binwidth = 0.5, colour = "black", 
+  geom_histogram(aes(y = after_stat(density)), binwidth = bin_width, colour = "black",
                  fill = "white") +
   labs(y = "Density", x = "Interest rate") +
   theme(legend.position = "bottom", legend.title = element_blank())
@@ -150,6 +166,8 @@ ggplot(dat, aes(x = int)) +
 The histogram shows where the observed loan interest rates are concentrated before modeling. Most of the mass lies between the first and third quartiles, from `r fmt_num(interest_quantiles[[1]], 2)` to `r fmt_num(interest_quantiles[[3]], 2)`, with a median of `r fmt_num(interest_quantiles[[2]], 2)`. This affects interpretation because the model will learn the relationship between interest rates and default mainly from the range where many loans are observed. Sparse tails should be read with more caution.
 
 The next dotplot shows annual income.
+
+<!-- result: annual-income -->
 
 ```{r}
 #| label: fig-aib
@@ -161,6 +179,8 @@ ggplot(dat, aes(income)) +
   theme(legend.position = "bottom", legend.title = element_blank())
 ```
 The @fig-aib above appears suspicious. The horizontal axis shows a very large annual income value (`r format(max(dat$income), big.mark = ",")`). Additionally, there are only a few individuals with extremely high incomes. We should investigate further to determine whether these observations should remain in the analysis or whether they distort the visual and statistical summary of the rest of the sample.
+
+<!-- result: extreme-incomes -->
 
 ```{r Extract the row of the high income individuals}
 high_income <- dat[(dat$income > 1000000), ]
@@ -177,6 +197,8 @@ clean_n <- nrow(dat)
 
 The original dataset contains `r format(initial_n, big.mark = ",")` rows. After removing `r nrow(high_income_index)` observations, the cleaned dataset contains `r format(clean_n, big.mark = ",")` rows.
 
+<!-- result: cleaned-income -->
+
 ```{r}
 #| label: fig-aiwev
 #| fig-cap: "Annual income without extreme values."
@@ -189,6 +211,8 @@ ggplot(dat, aes(income)) +
 The revised plot is easier to read because the extreme observations no longer compress the main income distribution.
 
 We also inspect summary statistics by `sex`.
+
+<!-- result: income-by-sex -->
 
 ```{r Gender issues}
 summary_table <- dat |>

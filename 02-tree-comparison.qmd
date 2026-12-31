@@ -5,10 +5,12 @@ We can now compare the tree-based models with the logistic benchmark. The compar
 The next code constructs every comparison object used in this section. It calculates model-level metrics, lending strategies over a common acceptance-rate grid, and calibration deciles before selecting the rows quoted in the discussion.
 
 ```{r Tree model comparison objects}
+payoff_per_good <- 1
+cost_per_default <- 5
 strategy_curve <- function(model_name, prob_of_default,
                            acceptance_grid = seq(0.50, 0.95, 0.05),
-                           good_loan_payoff = 1,
-                           bad_loan_cost = 5) {
+                           good_loan_payoff = payoff_per_good,
+                           bad_loan_cost = cost_per_default) {
   do.call(
     rbind,
     lapply(acceptance_grid, function(accept_rate) {
@@ -136,6 +138,8 @@ fmt_dollar <- function(x) {
 }
 ```
 
+<!-- result: model-metrics -->
+
 ```{r Model comparison metrics}
 model_metrics_table <- model_metrics |>
   mutate(
@@ -156,6 +160,8 @@ AUC measures ranking ability. Do defaulting borrowers tend to receive higher pre
 In this run, the highest AUC belongs to `r best_auc_row$model` with AUC `r round(best_auc_row$auc, 4)`. The lowest Brier score belongs to `r best_brier_row$model` with Brier score `r round(best_brier_row$brier_score, 4)`. These two criteria may point to the same model or to different models because they answer different questions. AUC asks whether the ranking is good. Brier score asks whether the probabilities are numerically close to the realized default outcomes.
 
 The results are useful precisely because they are mixed. XGBoost is a more flexible model class. In this specification, it is close to the logistic benchmark, with no dramatic improvement on every metric. The challenger-model reading is therefore conservative. XGBoost has AUC `r fmt_num(xgb_metric_row$auc, 4)` versus `r fmt_num(logi_metric_row$auc, 4)` for `logi_full`, and Brier score `r fmt_num(xgb_metric_row$brier_score, 4)` versus `r fmt_num(logi_metric_row$brier_score, 4)`. Under the payoff rule used below, the best XGBoost strategy differs from the best logistic strategy by `r fmt_dollar(xgb_payoff_minus_logi)`. A modern algorithm earns its place only when the ranking, probability quality, and decision consequences improve together.
+
+<!-- result: roc -->
 
 ```{r}
 #| label: fig-tree-roc-comparison
@@ -229,6 +235,8 @@ The ROC comparison focuses on ranking. If the XGBoost curve lies above the logis
 
 This is the same logic as in Chapter 1. ROC curves ignore the size of the predicted PDs and focus on ordering. If one applicant receives 18% and another receives 4%, ROC only cares that the higher-risk applicant is ranked above the lower-risk applicant. A lending policy still has to decide where to put the cutoff and what loss is attached to accepting a borrower who defaults.
 
+<!-- result: calibration -->
+
 ```{r}
 #| label: fig-tree-calibration-comparison
 #| fig-cap: "Calibration by decile: logistic regression and XGBoost."
@@ -256,6 +264,8 @@ The dashed line is the ideal reference. A point near 10% on both axes means that
 
 If a flexible model ranks applicants well while its probabilities need improvement for pricing, provisioning, or stress testing, a common workflow is to keep the ranking model and recalibrate its predicted probabilities using a separate validation sample. Methods such as logistic calibration, sometimes called Platt scaling, or isotonic regression are designed for that purpose. Recalibration is outside this chapter, and the calibration plot tells us whether such a step may be needed before treating the predicted values as operational probabilities of default.
 
+<!-- result: bad-rate -->
+
 ```{r}
 #| label: fig-tree-bad-rate-comparison
 #| fig-cap: "Bad rate by acceptance rate: logistic regression, single tree, and XGBoost."
@@ -276,6 +286,8 @@ strategy_comparison |>
 This plot translates model predictions into lending strategy. In code, `strategy_comparison` stores the acceptance rate, cutoff, accepted defaults, bad rate, and net payoff for each model. At a fixed acceptance rate, the preferred model is the one with the lower bad rate. This is often more intuitive for credit risk than raw accuracy because it focuses on the loans actually accepted by the bank.
 
 At an 80% acceptance rate, the lowest bad rate in this run is produced by `r strategy_80$model[1]`, with bad rate `r fmt_pct(strategy_80$bad_rate[1], 2)`. This means that among the applicants accepted by that model at that acceptance rate, `r fmt_pct(strategy_80$bad_rate[1], 2)` defaulted in the historical test set. The comparison is operational. It asks which score gives the cleaner accepted portfolio when the bank wants to approve the same share of applicants.
+
+<!-- result: payoff -->
 
 ```{r}
 #| label: fig-tree-net-payoff-comparison
@@ -348,24 +360,26 @@ $$
 \text{\$`r fmt_int(best_strategy_overall$net_payoff)`}.
 $$
 
+<!-- result: best-strategy -->
+
 ```{r Best net payoff numerical check}
 best_strategy_overall_check <- data.frame(
   Quantity = c(
     "Model",
     "Acceptance rate",
     "Accepted good loans",
-    "Payoff from good loans ($1 each)",
+    paste0("Payoff from good loans ($", payoff_per_good, " each)"),
     "Accepted default loans",
-    "Cost from default loans ($5 each)",
+    paste0("Cost from default loans ($", cost_per_default, " each)"),
     "Net payoff"
   ),
   Value = c(
     best_strategy_overall$model,
     fmt_pct(best_strategy_overall$accept_rate, 0),
     fmt_int(best_strategy_overall$accepted_good),
-    fmt_dollar(best_strategy_overall$accepted_good * 1),
+    fmt_dollar(best_strategy_overall$accepted_good * payoff_per_good),
     fmt_int(best_strategy_overall$accepted_defaults),
-    fmt_dollar(-best_strategy_overall$accepted_defaults * 5),
+    fmt_dollar(-best_strategy_overall$accepted_defaults * cost_per_default),
     fmt_dollar(best_strategy_overall$net_payoff)
   )
 )
@@ -376,6 +390,8 @@ knitr::kable(
   row.names = FALSE
 )
 ```
+
+<!-- result: best-by-model -->
 
 ```{r Best net payoff by model}
 best_strategy_by_model_table <- strategy_comparison |>

@@ -4,6 +4,8 @@ This section evaluates predicted probabilities using the models introduced in th
 
 We use the first applicant in the test set as a worked example and call that applicant John Doe.
 
+<!-- result: applicant -->
+
 ```{r One applicant}
 # Define one single observation in test_set.
 John_Doe <- as.data.frame(test[1, ])
@@ -15,6 +17,8 @@ The observed `loan_st` for this test-set applicant is 0. The models cannot use t
 The observed values of `loan_st` are either 0 or 1. The logistic models return probability estimates between 0 and 1, as illustrated in @fig-scolcam. For John Doe, the prediction should be closer to 0 than to 1. The cutoff question is how low the probability must be before the bank treats the applicant as an acceptable risk.
 
 This code estimates the default probability for John Doe using the three baseline logistic regression models. Each prediction represents the probability that John Doe defaults on a loan, based on the respective model.
+
+<!-- result: applicant-predictions -->
 
 ```{r Predictions of one single applicant in the test set}
 # List of models
@@ -34,6 +38,8 @@ pred_John
 In code, `predict(..., type = "response")` returns $\hat p_i$ as a probability before any final 0/1 label is assigned. This option asks R to report the prediction on the response scale of the logistic model, which is the probability scale from 0 to 1. Without this option, logistic-regression predictions are commonly returned on the logit-score scale. The values above are close to 0, so the models assign John Doe a low default probability. This single example is only a starting point. We still need a cutoff rule to decide when a predicted probability is low enough to accept an applicant.
 
 The full evaluation must use all `r format(nrow(test), big.mark = ",")` observations in the test set. The code change is small. Replace `newdata = John_Doe` with `newdata = test`. Mathematically, this computes one $\hat p_i$ for every applicant $i$ in the test set.
+
+<!-- result: test-predictions -->
 
 ```{r Predictions of the entire test set}
 # Estimate default probabilities with the three baseline models.
@@ -57,6 +63,8 @@ Narrow ranges, meaning a small difference between the highest and lowest predict
 
 The next figure shows all `logi_age` predicted probabilities across the test set.
 
+<!-- result: age-predictions -->
+
 ```{r}
 #| label: fig-amp
 #| fig-cap: "Predicted PDs from the age-only model across the test set."
@@ -76,6 +84,8 @@ ggplot(pred_data, aes(x = Observation, y = Predicted_Probabilities)) +
 The points form a narrow horizontal band. This means that the age-only model assigns almost the same predicted default probability to many applicants, even though those applicants differ in other credit characteristics. A credit score can still be useful if its range is narrow but ranks borrowers well. Here, however, the narrow range reinforces the earlier warning from @fig-scolcam. Age by itself is too weak to create meaningful default-risk separation.
 
 The same predictions can also be viewed as a distribution.
+
+<!-- result: age-pd-distribution -->
 
 ```{r}
 #| label: fig-amph
@@ -98,6 +108,8 @@ pred_logi <- gather(pred_logi, key = "model",  value = "pred")
 
 The density plot shows how widely each model spreads predicted default probabilities.
 
+<!-- result: interest-multifactor-density -->
+
 ```{r}
 #| label: fig-irammph
 #| fig-cap: "Prediction distributions for the interest-rate and multi-factor models."
@@ -110,6 +122,8 @@ ggplot(pred_logi[pred_logi$model != "pred_logi_age",],
 
 Adding the age model makes the contrast clearer.
 
+<!-- result: prediction-ranges -->
+
 ```{r}
 #| label: fig-aairaammpb
 #| fig-cap: "Prediction ranges across age, interest-rate, and multi-factor models."
@@ -120,6 +134,8 @@ ggplot(pred_logi, aes(x = pred, y = model, fill = model)) +
 ```
 
 The previous section estimated `logi_full`, the most complete model in this chapter. Applying that model to the test set creates `pred_logi_full`, an object with one predicted default probability for each applicant in `test`.
+
+<!-- result: full-model-range -->
 
 ```{r logi_full prediction}
 # Loan status predictions for all test set elements.
@@ -174,6 +190,8 @@ $$
 This score combines age, interest rate, grade, loan amount, income, employment length, home ownership, sex, and region into one number. The model then converts that score into a predicted probability with the logistic function. In the test set, the full-model score ranges from `r fmt_num(full_score_min_test, 2)` to `r fmt_num(full_score_max_test, 2)`, which maps to predicted default probabilities from `r fmt_pct(full_pd_min_test, 2)` to `r fmt_pct(full_pd_max_test, 2)`.
 
 The direction of the curve is different from @fig-scolcam because the horizontal axis is different. In @fig-scolcam, the horizontal axis is age and the estimated age coefficient is negative, `r fmt_num(beta_age_1, 5)`. As age increases, the age-only score decreases, so the predicted probability decreases. In @fig-full-model-score-sigmoid, the horizontal axis is the score $\eta_i$ itself. The logistic transformation is increasing in $\eta_i$, so moving to the right means a higher model score and therefore a higher predicted probability.
+
+<!-- result: full-model-sigmoid -->
 
 ```{r}
 #| label: fig-full-model-score-sigmoid
@@ -247,6 +265,8 @@ This calculation is the numerical bridge between the x-axis and the y-axis. The 
 
 The `pred_logi_full` prediction range is wider across the test set. Some applicants receive substantially higher predicted default probabilities than others, which can help the model separate likely defaults from likely non-defaults. A wider range is a useful sign, but classification and ranking metrics are needed before concluding that the model is better. The table below compares the prediction ranges across all models.
 
+<!-- result: ranges-and-aic -->
+
 ```{r}
 pred_range <- rbind("logi_age" = range(pred_logi_age), 
                      "logi_int" = range(pred_logi_int),
@@ -278,6 +298,8 @@ pred_logi <- gather(pred_logi, key = "model",  value = "pred")
 
 The next density plot compares the new `pred_logi_full` predictions with `pred_logi_multi`.
 
+<!-- result: multifactor-full-density -->
+
 ```{r}
 #| label: fig-mafmph
 #| fig-cap: "Prediction distributions for the multi-factor and full models."
@@ -290,6 +312,8 @@ ggplot(pred_logi[pred_logi$model != "pred_logi_age" &
 ```
 
 The boxplot adds all four models to the same comparison.
+
+<!-- result: all-ranges -->
 
 ```{r}
 #| label: fig-airmafmpb
@@ -323,6 +347,8 @@ The cutoff is both a policy choice and a statistical choice. A higher cutoff acc
 It is useful to distinguish two related but different cutoff ideas. A fixed probability cutoff, such as 0.15, represents an absolute risk tolerance. The bank accepts applicants only if their estimated probability of default is at most 15%. An acceptance-rate rule works differently. If the bank wants to accept 80% of applications, the cutoff is not chosen first; it is implied by the 80th percentile of the predicted probabilities. The first rule starts from a risk limit, while the second starts from a portfolio or business target.
 
 Under the 0.15 rule, any predicted probability below or equal to 0.15 is classified as 0 (predicted no default), while any predicted probability above 0.15 is classified as 1 (predicted default). The cutoff is visible in the next scatter plot.
+
+<!-- result: cutoff-scatter -->
 
 ```{r}
 #| label: fig-fmpaco
@@ -368,6 +394,8 @@ ggplot(pred_data, aes(x = Observation, y = Predicted_Probabilities)) +
 ```
 The distribution view gives the same rule from another angle.
 
+<!-- result: cutoff-density -->
+
 ```{r}
 #| label: fig-fmphaco
 #| fig-cap: "Full-model prediction distribution with a 15% cutoff."
@@ -404,9 +432,11 @@ Predicted probabilities to the left of the dashed line are classified as no defa
 
 The next rows show the transformation from probability to binary prediction.
 
+<!-- result: binary-predictions -->
+
 ```{r Specifying a cutoff of 15}
 # Make a binary predictions-vector using a cutoff of 15%
-pred_cutoff_15 <- ifelse(pred_logi_full > 0.15, 1, 0)
+pred_cutoff_15 <- ifelse(pred_logi_full > cutoff_15, 1, 0)
 cutoff_15_sample <- data.frame(
   `Predicted PD` = fmt_pct(head(pred_logi_full), 2),
   `Binary prediction` = head(pred_cutoff_15),
@@ -425,6 +455,8 @@ These are only the first 6 rows in the test set. The rule is doing exactly what 
 The row numbers in the table above may be nonconsecutive because the `test` rows were selected randomly out of `dat`. They correspond to the original row positions in `dat`.
 
 To see whether `logi_full` is making useful decisions, we compare predictions with realized outcomes. The first column is the logistic model prediction, the binary prediction applies the 0.15 cutoff, and the observed outcome tells us what happened historically. The final column translates the statistical classification into a lending consequence before we move to a full confusion matrix.
+
+<!-- result: credit-outcomes -->
 
 ```{r}
 # Take rows 101 to 110.
@@ -465,6 +497,8 @@ The previous section converted predicted probabilities into binary decisions thr
 
 A confusion matrix is useful only after a cutoff has been chosen. If the cutoff changes, the predicted 0/1 labels change, and the confusion matrix changes with them. For that reason, confusion matrices are helpful for evaluating a specific lending rule, but they are not an objective summary of the model by themselves. Later metrics such as ROC/AUC, calibration, and the Brier score evaluate prediction quality more systematically across cutoffs or directly on probabilities.
 
+<!-- result: cutoff-confusion -->
+
 ```{r Confusion matrix at cutoff of 15}
 cm_cutoff_15 <- table(Actual = test$loan_st, Predicted = pred_cutoff_15)
 cm_cutoff_15
@@ -487,6 +521,8 @@ $$
 
 In code, `mean(pred_cutoff_15 == actual_default)` computes the same quantity. It checks which binary predictions are equal to the observed outcomes and then averages the TRUE/FALSE values. This also shows why overall accuracy can be misleading in credit risk. Since most applicants in the test set do not default, a very naive rule that predicts "no default" for everyone can obtain a high accuracy simply by following the majority class. That rule would accept every loan that eventually defaults. A credit risk model should therefore be evaluated by the share of correct classifications and by the types of errors it makes.
 
+<!-- result: accuracy -->
+
 ```{r Accuracy can be misleading}
 actual_default <- as.numeric(as.character(test$loan_st))
 pred_all_no_default <- rep(0, length(actual_default))
@@ -494,7 +530,7 @@ pred_all_default <- rep(1, length(actual_default))
 
 accuracy_summary <- data.frame(
   rule = c(
-    "Full model with cutoff 0.15",
+    paste("Full model with cutoff", cutoff_15),
     "Always predict no default",
     "Always predict default"
   ),
@@ -531,9 +567,12 @@ The always-no-default rule has higher accuracy, but it detects no defaults at al
 
 The 0.15 cutoff was a first teaching rule. A second approach starts from the bank's desired acceptance rate. Suppose the bank wants to reject the 20% riskiest applicants and accept the remaining 80%. In that case, the cutoff should be the 80th percentile of `pred_logi_full`. Applicants above that cutoff are predicted defaults, and applicants below or equal to that cutoff are predicted no-defaults.
 
+<!-- result: acceptance-cutoff -->
+
 ```{r cutoff-80-percent-acceptance}
+target_acceptance <- 0.80
 # Cutoff definition.
-cutoff <- as.numeric(quantile(pred_logi_full, 0.8))
+cutoff <- as.numeric(quantile(pred_logi_full, target_acceptance))
 acceptance_cutoff_below <- mean(pred_logi_full <= cutoff)
 acceptance_cutoff_above <- mean(pred_logi_full > cutoff)
 cutoff
@@ -548,6 +587,8 @@ $$
 $$
 
 With this rule, `r fmt_pct(acceptance_cutoff_below, 1)` of applicants are accepted and `r fmt_pct(acceptance_cutoff_above, 1)` are rejected. The cutoff line is shown below.
+
+<!-- result: acceptance-density -->
 
 ```{r}
 #| label: fig-fmphncoo0
@@ -584,6 +625,8 @@ ggplot(pred_logi[pred_logi$model == "pred_logi_full",],
 
 The cutoff is now `r fmt_num(cutoff, 7)`. This splits the predicted default probabilities into two parts. Values above the cutoff are predicted defaults, and values below or equal to the cutoff are predicted no-defaults. The labels show the actual split in the test set. The next table reports cutoff values at several quantiles.
 
+<!-- result: cutoff-quantiles -->
+
 ```{r Cutoff by quantiles}
 cutoff_all <- quantile(pred_logi_full, seq(0.1, 1, 0.1))
 cutoff_quantile_table <- data.frame(
@@ -600,6 +643,8 @@ knitr::kable(
 
 The same confusion-matrix logic now applies to the `logi_full` model with the new cutoff of `r fmt_num(cutoff, 7)`.
 
+<!-- result: acceptance-confusion -->
+
 ```{r Confusion matrix pred_full_20}
 # Calculate the predictions with the same model and new cutoff.
 pred_full_20 <- ifelse(pred_logi_full > cutoff, 1, 0)
@@ -613,6 +658,8 @@ cm_full_20
 With a cutoff of `r fmt_num(cutoff, 7)`, we accept `r cm_full_20["0", "0"]` + `r cm_full_20["1", "0"]` = `r sum(cm_full_20[, "0"])` applications as those are the ones that the model predicts a no default. Previously, in the case of a cutoff of 0.15, we accepted `r cm_cutoff_15["0", "0"]` + `r cm_cutoff_15["1", "0"]` = `r sum(cm_cutoff_15[, "0"])`.
 
 The next table compares both confusion matrices.
+
+<!-- result: compare-rules -->
 
 ```{r Cutoff of 15 and 19 comparison}
 cat <- c("Correct no-default (true negatives).", 
@@ -633,8 +680,8 @@ cut_accept_80 <- fmt_pct(
 )
 data.frame(
   classification = cat,
-  cutoff_0_15 = cut_15,
-  acceptance_80 = cut_accept_80
+  fixed_cutoff = cut_15,
+  target_acceptance_rule = cut_accept_80
 ) |>
   knitr::kable(
     caption = "Classification outcomes under the 15% cutoff and the 80% acceptance rule.",
@@ -647,6 +694,8 @@ Type I and Type II errors are key concepts in hypothesis testing and statistical
 The new cutoff of `r fmt_num(cutoff, 7)` improves the identification of no-defaults but worsens the identification of defaults. It creates fewer false positives and more false negatives, which is the central classification trade-off in this lending rule.
 
 The next excerpt inspects individual cases under the `r fmt_num(cutoff, 7)` cutoff by comparing actual loan status with the binary prediction created from the estimated default probability.
+
+<!-- result: classification-sample -->
 
 ```{r pred_full_20 for a sample of 10 applicants}
 # Comparative table in detail.
@@ -682,6 +731,8 @@ In this small excerpt, the model makes `r sample_model_failures` `r ifelse(sampl
 
 The aggregate count is simple.
 
+<!-- result: application-counts -->
+
 ```{r Accepted and rejected applications given the model rule}
 # Accepted.
 accept_20 <- sum(pred_full_20 == 0)
@@ -698,6 +749,8 @@ application_count_80
 By taking the top 20% of the `pred_logi_full` estimates as defaults and the bottom 80% as non-defaults, we construct a rule that accepts `r accept_20` loan applications (`r fmt_pct(accept_20 / length(pred_full_20), 0)` of the total) and rejects `r reject_20` applications (`r fmt_pct(reject_20 / length(pred_full_20), 0)` of the total). The cutoff criterion determines the number of accepted applications, while the `logi_full` model specifies which applications to accept or reject.
 
 We evaluate the acceptance/rejection rule by comparing it against the actual outcomes recorded in `loan_st`. The next table combines the decision process with the ex-post evaluation.
+
+<!-- result: decision-evaluation -->
 
 ```{r Accept and reject decision with evaluation}
 # First 12 accept/reject decisions.
@@ -746,6 +799,8 @@ $$
 where default means $y_i=1$. In the code below, `pred_full_20 == 0` finds the accepted applications, `accepted_loans <- real_pred_20$observed_loan_status[pred_full_20 == 0]` keeps their observed outcomes, `sum(accepted_loans == 1)` counts the accepted loans that default, and `length(accepted_loans)` counts all accepted loans.
 
 
+<!-- result: accepted-count -->
+
 ```{r A more efficient way to conduct the model evaluation}
 # We accept loans that the model predicts a no-default (0).
 # In "accepted_loans" we know whether the accepted loans are in fact
@@ -755,6 +810,8 @@ accepted_loans <- as.numeric(as.character(real_pred_20$observed_loan_status[acce
 # The code above says: if we accept the application, tell me what happened.
 length(accepted_loans)
 ```
+
+<!-- result: accepted-sample -->
 
 ```{r}
 accepted_sample_index <- head(accepted_index, 10)
@@ -780,6 +837,8 @@ knitr::kable(
 
 The small excerpt above shows individual accepted loans and their outcomes. The full bad-rate calculation uses all `r format(length(accepted_loans), big.mark = ",")` accepted loans:
 
+<!-- result: bad-rate -->
+
 ```{r Bad rate calculation}
 # bad_rate is the proportion of accepted loans that are in fact default.
 bad_rate_80 <- sum(accepted_loans == 1) / length(accepted_loans)
@@ -803,9 +862,12 @@ The bank can lower the bad rate by becoming more selective. With the same model,
 
 Reducing the acceptance rate from 80% to 65% shows how the bad rate changes when the bank becomes more selective.
 
+<!-- result: stricter-bad-rate -->
+
 ```{r Bad rate when the acceptance rate is 65}
+strict_acceptance <- 0.65
 # New cutoff value.
-cutoff <- quantile(pred_logi_full, 0.65)
+cutoff <- quantile(pred_logi_full, strict_acceptance)
 # Split the pred_logi_full into a binary variable.
 pred_full_35 <- ifelse(pred_logi_full > cutoff, 1, 0)
 # A data frame with real and predicted loan status.

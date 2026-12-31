@@ -62,6 +62,7 @@ credit_expected_loss <- credit_var_inputs$ead *
 
 credit_var_focus <- length(credit_var_inputs$confidence)
 credit_var_focus_alpha <- credit_var_inputs$confidence[credit_var_focus]
+focus_label <- fmt_pct(credit_var_focus_alpha, 1)
 credit_var_q_pd <- qnorm(credit_var_inputs$pd)
 credit_var_q_conf <- qnorm(credit_var_inputs$confidence[credit_var_focus])
 credit_var_numerator <- credit_var_q_pd +
@@ -186,18 +187,18 @@ credit_var_step_table <- data.frame(
 
 credit_var_999_table <- data.frame(
   Quantity = c(
-    "Tail default rate at 99.9%",
-    "Credit VaR at 99.9%",
+    paste("Tail default rate at", focus_label),
+    paste("Credit VaR at", focus_label),
     "Expected loss",
-    "Economic capital at 99.9%",
-    "Expected shortfall at 99.9%"
+    paste("Economic capital at", focus_label),
+    paste("Expected shortfall at", focus_label)
   ),
   Value = c(
-    fmt_pct(credit_var_rate[3], 2),
-    fmt_musd(credit_var_loss[3]),
+    fmt_pct(credit_var_rate[credit_var_focus], 2),
+    fmt_musd(credit_var_loss[credit_var_focus]),
     fmt_musd(credit_expected_loss),
-    fmt_musd(credit_var_loss[3] - credit_expected_loss),
-    fmt_musd(simulated_es_loss[3])
+    fmt_musd(credit_var_loss[credit_var_focus] - credit_expected_loss),
+    fmt_musd(simulated_es_loss[credit_var_focus])
   )
 )
 
@@ -240,7 +241,7 @@ credit_model_loss_list <- list(
 )
 credit_model_summary <- do.call(
   rbind,
-  lapply(credit_model_loss_list, loss_risk_summary)
+  lapply(credit_model_loss_list, loss_risk_summary, confidence = credit_var_inputs$confidence)
 )
 
 credit_model_risk_table <- rbind(
@@ -249,9 +250,9 @@ credit_model_risk_table <- rbind(
     df = "-",
     EL = fmt_musd(credit_expected_loss),
     VaR_99 = fmt_musd(credit_var_loss[2]),
-    VaR_99_9 = fmt_musd(credit_var_loss[3]),
-    ES_99_9 = fmt_musd(simulated_es_loss[3]),
-    Capital_99_9 = fmt_musd(credit_var_loss[3] - credit_expected_loss)
+    VaR_99_9 = fmt_musd(credit_var_loss[credit_var_focus]),
+    ES_99_9 = fmt_musd(simulated_es_loss[credit_var_focus]),
+    Capital_99_9 = fmt_musd(credit_var_loss[credit_var_focus] - credit_expected_loss)
   ),
   data.frame(
     Model = c("Gaussian sim", "t-copula sim", "t-copula sim"),
@@ -267,10 +268,10 @@ names(credit_model_risk_table) <- c(
   "Model",
   "df",
   "EL",
-  "VaR 99%",
-  "VaR 99.9%",
-  "ES 99.9%",
-  "Capital 99.9%"
+  paste("VaR", fmt_pct(credit_var_inputs$confidence[2], 1)),
+  paste("VaR", focus_label),
+  paste("ES", focus_label),
+  paste("Capital", focus_label)
 )
 
 credit_tail_grid <- seq(
@@ -317,6 +318,8 @@ At $\alpha=`r fmt_pct(credit_var_focus_alpha, 1)`$, the bad common-factor quanti
 
 Hull's Example 24.8 uses the following inputs.
 
+<!-- result: credit-var-inputs -->
+
 ```{r}
 kable(
   credit_var_input_table,
@@ -327,6 +330,8 @@ kable(
 ```
 
 Before writing the function, it helps to align the financial notation with the code objects. The first function produces the tail default rate. The second function turns that rate into a dollar loss.
+
+<!-- result: credit-var-notation -->
 
 ```{r}
 kable(
@@ -356,6 +361,8 @@ In that code, `vasicek_default_rate()` returns $V(\alpha,T)$, the tail default r
 
 For the 99.9% confidence level, the numerical substitution is visible line by line.
 
+<!-- result: credit-var-substitution -->
+
 ```{r}
 kable(
   credit_var_step_table,
@@ -367,6 +374,8 @@ kable(
 
 The table below evaluates the formula at several confidence levels. Expected loss uses the average default rate, while Credit VaR uses a tail default rate.
 
+<!-- result: vasicek-risk-measures -->
+
 ```{r}
 kable(
   credit_var_summary_table,
@@ -377,6 +386,8 @@ kable(
 ```
 
 At the 99.9% confidence level, the tail default rate is `r fmt_pct(credit_var_rate[3], 2)`. With $100 million of exposure and 40% LGD, the Credit VaR is `r fmt_musd(credit_var_loss[3])`. Expected loss is much smaller at `r fmt_musd(credit_expected_loss)`. The difference, `r fmt_musd(credit_var_loss[3] - credit_expected_loss)`, is an estimate of economic capital.
+
+<!-- result: gaussian-credit-var -->
 
 ```{r}
 kable(
@@ -391,6 +402,8 @@ Expected shortfall adds one more tail-risk measure. Credit VaR identifies a high
 
 The simulation below uses the one-factor representation behind the approximation. A low value of the systematic factor represents a bad economy. Those bad common-factor states raise the conditional default rate and therefore raise portfolio loss.
 
+<!-- result: vasicek-factor-loss -->
+
 ```{r}
 #| label: fig-vasicek-factor-loss
 #| fig-cap: "Systematic factor and conditional portfolio loss."
@@ -401,12 +414,12 @@ vasicek_factor_plot_data <- data.frame(
 
 ggplot(vasicek_factor_plot_data, aes(x = Systematic_factor, y = Loss)) +
   geom_point(size = 2.15, alpha = 0.12, color = "#566573") +
-  geom_hline(yintercept = credit_var_loss[3] / 1e6, color = "#C0392B", linetype = "dashed", linewidth = 1) +
+  geom_hline(yintercept = credit_var_loss[credit_var_focus] / 1e6, color = "#C0392B", linetype = "dashed", linewidth = 1) +
   annotate(
     "label",
     x = quantile(systematic_factor, 0.96),
-    y = credit_var_loss[3] / 1e6,
-    label = paste0("99.9% Credit VaR ", fmt_musd(credit_var_loss[3])),
+    y = credit_var_loss[credit_var_focus] / 1e6,
+    label = paste(focus_label, "Credit VaR", fmt_musd(credit_var_loss[credit_var_focus])),
     hjust = 1,
     vjust = -0.25,
     size = 3.4,
@@ -424,6 +437,8 @@ ggplot(vasicek_factor_plot_data, aes(x = Systematic_factor, y = Loss)) +
 
 The t-copula comparison turns this into a model-risk question. The Gaussian Vasicek formula is the analytical benchmark. The Gaussian simulation checks the same logic with a granular portfolio of `r fmt_int(credit_model_n_names)` equal loans. The t-copula simulations keep the same one-year PD, total exposure, recovery, and correlation parameter, then change the tail shape of the credit-state scores.
 
+<!-- result: credit-var-model-risk -->
+
 ```{r}
 kable(
   credit_model_risk_table,
@@ -434,6 +449,8 @@ kable(
 ```
 
 The expected loss rows stay near `r fmt_musd(credit_expected_loss)` because every model uses the same average one-year PD, EAD, and LGD. The capital rows respond to joint tail behavior. In this run, the Gaussian simulation produces 99.9% capital of `r fmt_musd(credit_gaussian_capital)`. The t-copula with 4 degrees of freedom produces `r fmt_musd(credit_t4_capital)`.
+
+<!-- result: copula-tail -->
 
 ```{r}
 #| label: fig-credit-var-copula-tail

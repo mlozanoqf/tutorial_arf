@@ -43,6 +43,8 @@ $$
 
 The table below keeps both objects visible because they answer different questions. The cumulative PD is used to define the default threshold by horizon. The incremental PD tells us how much new default probability is added between two adjacent horizons. The last column is a check. It applies $N(\cdot)$ back to the threshold, so it should reproduce the cumulative PD exactly apart from rounding. In other words, the cumulative PD is the input, the default threshold is the normal-scale version of that input, and the recovered PD confirms that the transformation preserves the marginal default probability.
 
+<!-- result: cumulative-pd-thresholds -->
+
 ```{r}
 kable(
   hull_threshold_table,
@@ -53,9 +55,9 @@ kable(
 
 The code below shows the transformation and its check.
 
+<!-- result: threshold-check -->
+
 ```{r}
-pd_cum <- c(0.01, 0.03, 0.06, 0.10, 0.15)
-default_threshold <- qnorm(pd_cum)
 pnorm(default_threshold)
 ```
 
@@ -81,10 +83,13 @@ $$
 
 A single simulated scenario can be read directly from the same rule. The next table uses the 5-year threshold and a few illustrative credit-state scores. A score below the threshold becomes $Y_i(5)=1$; a score above the threshold becomes $Y_i(5)=0$.
 
+<!-- result: four-firm-scenarios -->
+
 ```{r Gaussian threshold scenario example}
+firm_scores <- c(-1.40, -1.05, -0.80, 0.25)
 threshold_scenario_example <- data.frame(
   Firm = c("Firm A", "Firm B", "Firm C", "Firm D"),
-  Credit_state_score = c(-1.40, -1.05, -0.80, 0.25),
+  Credit_state_score = firm_scores,
   Default_threshold = rep(default_threshold[5], 4)
 )
 threshold_scenario_example$`Y_i(5)` <- ifelse(
@@ -111,6 +116,8 @@ kable(
 ```
 
 The figure below shows the same logic graphically for year 1 and year 5. The shaded area is the cumulative probability of default by that horizon.
+
+<!-- result: default-threshold-areas -->
 
 ```{r}
 #| label: fig-hull-247-threshold-areas
@@ -184,6 +191,8 @@ ggplot(threshold_area_data, aes(x = x, y = Density)) +
 
 A second view uses the cumulative normal distribution directly. In this graph, the vertical axis already is the cumulative probability. The points show that each default threshold maps back to the PD input that produced it.
 
+<!-- result: threshold-curve -->
+
 ```{r}
 #| label: fig-hull-247-threshold-check
 #| fig-cap: "Checking that each Gaussian threshold reproduces the original cumulative PD."
@@ -212,6 +221,8 @@ ggplot(threshold_curve_data, aes(x = x, y = Probability)) +
 
 A zoomed version makes the relevant threshold region easier to inspect.
 
+<!-- result: threshold-zoom -->
+
 ```{r}
 #| label: fig-hull-247-threshold-check-zoom
 #| fig-cap: "Zoom: Gaussian thresholds and cumulative PDs between -2.5 and -0.5."
@@ -223,7 +234,7 @@ ggplot(threshold_curve_data, aes(x = x, y = Probability)) +
   geom_text(data = threshold_points, aes(x = Threshold, y = Cumulative_PD, label = Horizon), nudge_x = 0.04, size = 3.5) +
   scale_color_manual(values = colors2, guide = "none") +
   scale_y_continuous(labels = function(x) fmt_pct(x, 0)) +
-  coord_cartesian(xlim = c(-2.5, -0.5), ylim = c(0, 0.2)) +
+  coord_cartesian(xlim = c(-2.5, -0.5), ylim = c(0, max(0.2, pd_cum + 0.03))) +
   labs(
     x = "Credit-state score X",
     y = "Cumulative probability N(X)"

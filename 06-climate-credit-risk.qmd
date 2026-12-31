@@ -70,7 +70,6 @@ fmt_pct <- function(x, digits = 2) {
   paste0(fmt_num(100 * x, digits), "%")
 }
 
-theme_set(theme_minimal(base_size = 12))
 
 fmt_pp <- function(x, digits = 2) {
   paste0(fmt_num(x, digits), " pp")
@@ -105,6 +104,8 @@ The scenario layer should be read as a credit overlay. Suppose a bank lends to a
 
 The NGFS short-term database gives several scenario runs. The names below are official NGFS short-term scenario narratives in the IIASA Scenario Explorer, not labels created for this chapter. We use three global CLIMACRED runs for the main portfolio analysis. The scenario code is the short name used in our cleaned data, and the run ID is the numerical identifier used by the API request.
 
+<!-- result: climate-scenarios -->
+
 ```{r climate-scenario-table}
 scenario_table <- data.frame(
   `Scenario code` = c("DIRE", "HWTP", "SWUC"),
@@ -135,6 +136,8 @@ kable(
 ```
 
 We also use the regional `DAPS` runs to keep physical risk visible. Those runs are useful because physical shocks are naturally local. A flood, heatwave, storm, or drought affects some regions more than others. For that reason, the main portfolio analysis uses the global `World` region, while the physical-risk check uses the regional DAPS runs.
+
+<!-- result: climate-channels -->
 
 ```{r climate-channel-map}
 climate_channel_map <- data.frame(
@@ -167,6 +170,8 @@ kable(
 Each scenario row should therefore be read as a different question for risk management. Diverging Realities asks what happens when the adjustment is uneven. Highway to Paris asks what an orderly but demanding transition does to sector credit risk. Sudden Wake-up Call asks what happens when markets and policy adjust after delay. These are scenario narratives from the NGFS database [@NGFSShortTerm2025; @NGFSScenarioExplorer2025]. Our contribution is to translate the CLIMACRED credit outputs from those runs into PDs, expected losses, spreads, bond-price effects, and portfolio loss simulations.
 
 The CLIMACRED variables we need are:
+
+<!-- result: climate-variables -->
 
 ```{r climate-variable-table}
 ngfs_variable_table <- data.frame(
@@ -304,6 +309,8 @@ global_runs <- c(
   "Sudden Wake-up Call" = 76
 )
 
+sector_ead <- c(10, 12, 10, 12, 10, 8, 10, 8, 10, 10) * 1e6
+sector_recovery <- c(0.35, 0.40, 0.42, 0.45, 0.40, 0.35, 0.45, 0.35, 0.42, 0.50)
 portfolio <- tibble::tibble(
   portfolio_sector = c(
     "Coal",
@@ -329,8 +336,8 @@ portfolio <- tibble::tibble(
     "Chemical Products",
     "Computer, electronic and optical products"
   ),
-  ead = c(10, 12, 10, 12, 10, 8, 10, 8, 10, 10) * 1e6,
-  recovery = c(0.35, 0.40, 0.42, 0.45, 0.40, 0.35, 0.45, 0.35, 0.42, 0.50)
+  ead = sector_ead,
+  recovery = sector_recovery
 )
 
 metric_names <- c(
@@ -351,6 +358,8 @@ horizon_years <- 2026:2030
 The portfolio totals USD 100 million. The exposures and recoveries are analyst inputs. They represent the bank's own book. The external scenario data enter through the sector PD, spread, price, and WACC variables.
 
 This separation is important for interpretation. The NGFS data do not describe this bank's portfolio. They describe scenario credit shocks by sector, region, year, and variable. The portfolio table below is the bank-side input that tells the model where the money is exposed. The chapter combines the two layers only after both have been made explicit.
+
+<!-- result: teaching-portfolio -->
 
 ```{r climate-portfolio-table}
 portfolio_table <- portfolio |>
@@ -374,6 +383,8 @@ kable(
 ```
 
 The snapshot files are a frozen copy of the API responses. They are raw in the practical sense needed for this chapter. The observations still have the original scenario code, region, variable string, unit, year, and value. The financial work begins in the next step, where we separate metrics from sectors, join the portfolio, convert percentage points into decimal PDs, and compute expected loss.
+
+<!-- result: snapshot-manifest raw-observations data-provenance -->
 
 ```{r climate-download}
 climate_snapshot_commit <- "e0bd06b95c0b5354a680703a269b37618684c8c4"
@@ -495,6 +506,8 @@ The manifest and provenance tables are more than file inventories. They tell the
 
 The raw `variable` column combines the metric and the sector. For example, `pd_adjustment|Coal` means the climate-related PD adjustment for the coal sector. The next step separates those two objects and converts percentage-point values into decimals.
 
+<!-- result: clean-observations -->
+
 ```{r climate-cleaning}
 scenario_lookup <- tibble::tibble(
   scenario = c("DIRE", "HWTP", "SWUC"),
@@ -586,6 +599,8 @@ That arithmetic is simple, but it is the hinge of the chapter. Once the PD is cl
 ## Physical risk is local
 
 The global portfolio analysis uses `World` because the portfolio is global. Physical risk needs one extra check because physical events are regional. The DAPS runs in CLIMACRED are regional physical-stress runs. The download script saves a small DAPS sample, and the chapter compares the maximum PD adjustment over the short-term horizon.
+
+<!-- result: physical-risk-regions -->
 
 ```{r}
 #| label: fig-climate-physical-risk-local
@@ -683,6 +698,7 @@ ggplot(
     fill = NULL,
     caption = "Source: NGFS Short-term Scenario Explorer, CLIMACRED."
   ) +
+  theme_minimal(base_size = 12) +
   theme(
     legend.position = "bottom",
     legend.background = element_rect(fill = "white", colour = NA),
@@ -693,6 +709,8 @@ ggplot(
 Figure @fig-climate-physical-risk-local serves as a diagnostic for the physical-risk channel. It also gives a useful modeling lesson. A transition scenario can often be represented at the global sector level. A physical scenario often needs location, because the same sector can face very different damage in different regions.
 
 This has practical consequences because physical risk is tied to assets, operations, supply chains, and collateral. A global agriculture exposure is too broad for a loan officer who needs to understand drought, flood, or heat exposure. The DAPS diagnostic is therefore a warning about model granularity. Sector is usually enough to begin a transition-risk discussion. Physical risk often requires geography.
+
+<!-- result: physical-risk-inputs -->
 
 ```{r physical-risk-data-requirements}
 physical_risk_data_requirements <- data.frame(
@@ -762,6 +780,8 @@ PV(EL_i)
 $$
 
 This formula is worth reading slowly. The first year uses the first-year PD directly because $S_{i,0}=1$. Later years multiply the conditional PD by survival. That prevents us from counting a borrower as defaulting in year 4 after it already defaulted in year 2.
+
+<!-- result: portfolio-expected-loss coal-expected-loss -->
 
 ```{r climate-expected-loss-functions}
 pv_expected_loss <- function(pd_vector, ead, recovery, discount_rate) {
@@ -877,6 +897,8 @@ In this portfolio, the largest underestimation occurs under the `r largest_under
 
 The Coal table shows the same calculation inside one sector. The climate PD is treated as a one-year conditional PD. The survival column prevents double counting across years, the marginal PD gives the probability weight for the default year, and the last column converts that probability into discounted expected loss using EAD, LGD, and the discount factor.
 
+<!-- result: discounted-loss -->
+
 ```{r}
 #| label: fig-climate-pv-expected-loss
 #| fig-cap: "Portfolio expected loss with and without CLIMACRED climate adjustments."
@@ -925,6 +947,7 @@ portfolio_horizon_loss |>
     caption = "Source: NGFS Short-term Scenario Explorer, CLIMACRED."
   ) +
   expand_limits(y = max(portfolio_horizon_loss$climate_pv_el) / 1e6 * 1.12) +
+  theme_minimal(base_size = 12) +
   theme(
     legend.position = "bottom",
     legend.background = element_rect(fill = "white", colour = NA),
@@ -945,6 +968,8 @@ PV(EL_i^{climate})-PV(EL_i^{base}).
 $$
 
 This is a contribution measure. A sector can contribute more because its climate PD adjustment is high, because its exposure is large, because its recovery is low, or because all three happen at the same time.
+
+<!-- result: sector-contributions -->
 
 ```{r}
 #| label: fig-climate-sector-contribution
@@ -971,6 +996,7 @@ horizon_loss |>
     fill = NULL,
     caption = "Source: NGFS Short-term Scenario Explorer, CLIMACRED."
   ) +
+  theme_minimal(base_size = 12) +
   theme(
     legend.position = "bottom",
     legend.background = element_rect(fill = "white", colour = NA),
@@ -985,6 +1011,8 @@ Negative bars are possible. They mean that the scenario reduces the model-implie
 For the full set of scenarios in this chapter, the largest single positive contribution comes from `r top_sector_increase$portfolio_sector` under `r top_sector_increase$scenario_label`, with an incremental present value expected loss of `r fmt_usd_m(top_sector_increase$incremental_pv_el)`. That statement turns a broad climate-risk concern into a specific sector and scenario combination that drives the result.
 
 The next figure separates the PD adjustment itself from exposure size. It shows the 2030 climate PD adjustment by scenario and sector. A dark cell means that the climate scenario adds a large number of percentage points to the baseline PD.
+
+<!-- result: pd-heatmap -->
 
 ```{r}
 #| label: fig-climate-pd-adjustment-heatmap
@@ -1021,6 +1049,7 @@ ggplot(
     y = NULL,
     caption = "Source: NGFS Short-term Scenario Explorer, CLIMACRED."
   ) +
+  theme_minimal(base_size = 12) +
   theme(
     legend.position = "right",
     legend.background = element_rect(fill = "white", colour = NA),
@@ -1031,6 +1060,8 @@ ggplot(
 Figure @fig-climate-pd-adjustment-heatmap helps distinguish two ideas. A sector can be climate-sensitive because its PD adjustment is large. It can still be a smaller portfolio contributor if the exposure is small or the recovery is high. Expected loss combines both the scenario shock and the portfolio weights.
 
 That distinction is important for governance. A supervisor or senior risk manager may ask for both views. The heatmap answers where the scenario shock is most severe. The contribution chart answers where the portfolio loses the most money. A sector with a large PD shock but a small exposure can be a warning signal without being the largest current loss contributor. A sector with moderate PD stress and large exposure can dominate the portfolio result.
+
+<!-- result: pd-paths -->
 
 ```{r}
 #| label: fig-climate-pd-paths
@@ -1102,6 +1133,7 @@ ggplot(
     linetype = NULL,
     caption = "Source: NGFS Short-term Scenario Explorer, CLIMACRED. Scenario: Highway to Paris."
   ) +
+  theme_minimal(base_size = 12) +
   theme(
     legend.position = "bottom",
     legend.background = element_rect(fill = "white", colour = NA),
@@ -1116,6 +1148,8 @@ Figure @fig-climate-pd-paths shows that the timing of the adjustment also change
 Chapter 4 showed that a default probability becomes a spread only after we specify recovery, discounting, and the promised cash flows. CLIMACRED gives a market-style output directly through `corporate_bond_spread_adjustment` and `corporate_bond_price_rel_adjustment`. We can use those variables as a market translation of the PD shock.
 
 The spread adjustment is measured in percentage points. A value of 1.25 means 125 basis points. The bond price adjustment is measured as a percent change relative to BAU. A value of -5 means the bond price is 5% lower than in the baseline.
+
+<!-- result: spread-adjustments -->
 
 ```{r climate-spread-price-table}
 market_snapshot <- climate_credit |>
@@ -1166,6 +1200,8 @@ PD^{climate}_{i,t,s}-PD^{base}_{i,t,s}
 \right).
 $$
 
+<!-- result: spread-bridge -->
+
 ```{r}
 #| label: fig-climate-cds-spread-bridge
 #| fig-cap: "CLIMACRED bond spread adjustments compared with a CDS-style PD x LGD benchmark."
@@ -1213,6 +1249,7 @@ ggplot(
     color = NULL,
     caption = "Source: NGFS Short-term Scenario Explorer, CLIMACRED."
   ) +
+  theme_minimal(base_size = 12) +
   theme(
     legend.position = "none",
     legend.background = element_rect(fill = "white", colour = NA),
@@ -1243,6 +1280,8 @@ X_i < \Phi^{-1}(PD_i).
 $$
 
 The threshold is lower for safer sectors and higher for riskier sectors. Raising $PD_i$ through the climate adjustment makes default more likely in the simulation.
+
+<!-- result: simulated-losses -->
 
 ```{r climate-loss-simulation}
 simulate_climate_losses <- function(pd_baseline,
@@ -1342,6 +1381,8 @@ The simulation uses the same random credit states for the baseline and climate-a
 
 The result changes both the average and the tail. Mean one-year loss increases by `r fmt_usd_m(loss_lift$mean_increase)`. The 95% VaR increases by `r fmt_usd_m(loss_lift$var_increase)`, and the 95% expected shortfall increases by `r fmt_usd_m(loss_lift$es_increase)`. That is a different message from the expected-loss table. Expected loss is useful for pricing and provisioning. VaR and expected shortfall are useful for risk appetite, capital planning, and stress testing.
 
+<!-- result: loss-distribution -->
+
 ```{r}
 #| label: fig-climate-loss-simulation
 #| fig-cap: "Baseline and climate-adjusted portfolio loss distributions under Highway to Paris."
@@ -1389,6 +1430,7 @@ ggplot(
     caption = "Dashed lines show 95% VaR. Scenario: Highway to Paris, year 2030."
   ) +
   guides(color = "none") +
+  theme_minimal(base_size = 12) +
   theme(
     legend.position = "bottom",
     legend.background = element_rect(fill = "white", colour = NA),

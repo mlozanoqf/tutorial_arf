@@ -126,6 +126,8 @@ merton_implied_spread <- merton_implied_debt_yield - rf
 
 Before introducing new notation, keep the output of the previous chapter in view. Merton gave a model-implied debt value and a model-implied credit spread for the Hull firm. Those quantities were the spread and debt value that make the structural model internally consistent.
 
+<!-- result: merton-bridge -->
+
 ```{r}
 merton_bridge_table <- data.frame(
   Quantity = c(
@@ -345,6 +347,8 @@ This expression is easy to read. The firm must first reach the beginning of year
 
 For example, suppose the conditional default probability is 2.5% per year for five years. Then the default timeline is:
 
+<!-- result: teaching-inputs -->
+
 ```{r}
 teaching_face <- 100
 teaching_r <- 0.04
@@ -408,6 +412,8 @@ The first term is the present value of expected recovery payments. It uses $q_t$
 The code below implements the equation directly. In `price_zero_defaultable()`, `recovery_leg` is the summation over default years, and `survival_leg` is the survival-weighted face value at maturity.
 
 Use $F=100$, $r=4\%$, $R=40\%$, maturity of five years, and the same 2.5% conditional default probability. The risk-free value and risky value are:
+
+<!-- result: zero-coupon-prices -->
 
 ```{r}
 zero_risk_free_price <- teaching_face * discount_factor(teaching_r, 5)
@@ -481,6 +487,8 @@ The code mirrors this decomposition. In `price_coupon_defaultable()`, the object
 
 Use a 5-year bond with face value 100 and annual coupon rate 5%. Keep $r=4\%$, $R=40\%$, and the 2.5% conditional default probability. The risk-free coupon bond price and risky coupon bond price are:
 
+<!-- result: coupon-prices -->
+
 ```{r}
 coupon_rate_teaching <- 0.05
 coupon_risk_free_price <- price_coupon_risk_free(
@@ -523,6 +531,8 @@ kable(coupon_table, caption = "Risk-free and risky coupon bond valuation.")
 
 The risky coupon bond is worth `r fmt_price(coupon_risky_price, 3)`. Its risk-free counterpart is worth `r fmt_price(coupon_risk_free_price, 3)`. The price difference of `r fmt_price(coupon_risk_free_price - coupon_risky_price, 3)` comes from the three probability-weighted cash-flow pieces in the pricing equation. The next table decomposes the risky price.
 
+<!-- result: coupon-components -->
+
 ```{r}
 coupon_components <- price_coupon_components(
   face = teaching_face,
@@ -555,6 +565,8 @@ Read the table from top to bottom. The coupon leg is the present value of coupon
 In this example, survival-weighted coupons contribute `r fmt_price(coupon_components$present_value[1], 3)`, expected recovery contributes `r fmt_price(coupon_components$present_value[2], 3)`, and survival-weighted principal contributes `r fmt_price(coupon_components$present_value[3], 3)`. The principal leg is still the largest component because most of the promised value is concentrated at maturity.
 
 The figure below varies the conditional default probability and reprices the coupon bond. This is the valuation mechanics behind the phrase "credit spreads widen." Higher default risk lowers the bond price and raises the yield spread.
+
+<!-- result: coupon-price-spread -->
 
 ```{r}
 #| label: fig-coupon-price-spread
@@ -620,6 +632,8 @@ The economic interpretation is direct. As default risk rises, investors pay less
 
 At this point, the bond-pricing block has established the following map.
 
+<!-- result: bond-checkpoint -->
+
 ```{r credit-spread-bond-checkpoint}
 credit_spread_bond_checkpoint <- data.frame(
   Object = c(
@@ -677,6 +691,8 @@ s_{\mathrm{loss}} \approx h(1-R).
 $$
 
 If the observed market spread is 120 basis points, the spread-implied default rate under the same recovery assumption is higher:
+
+<!-- result: physical-probability -->
 
 ```{r}
 rw_pd_example <- 0.01
@@ -763,6 +779,8 @@ The code uses two functions. `cds_fair_spread()` computes the fair spread from t
 
 Now connect this to Merton. The previous chapter estimated a one-year Merton risk-neutral default probability. In the Hull example used there, the model-implied PD is `r fmt_pct(pd_merton, 4)`. Treat that as a one-year market-implied input, assume 40% recovery, and value a one-year CDS.
 
+<!-- result: merton-cds -->
+
 ```{r cds-merton-bridge}
 merton_cds_recovery <- 0.40
 merton_cds_h <- pd_merton
@@ -819,6 +837,8 @@ s^*=
 $$
 
 That is `r fmt_bps(merton_cds_spread, 1)` basis points. The CDS spread is therefore a price of protection expressed as an annual premium.
+
+<!-- result: cds-leg-crossing -->
 
 ```{r}
 #| label: fig-cds-leg-crossing
@@ -891,6 +911,8 @@ $$
 
 The following code sets up the Hull-style inputs and creates the survival and default schedule.
 
+<!-- result: hull-inputs -->
+
 ```{r hull-cds-inputs}
 hull_hazard <- 0.02
 hull_r <- 0.05
@@ -929,6 +951,8 @@ $$
 
 The table keeps the unknown spread $s$ outside the numeric value. This lets us compute the risky annuity first and solve for the fair spread later.
 
+<!-- result: premium-leg -->
+
 ```{r hull-cds-premium-leg}
 hull_premium_table <- data.frame(
   Time_years = hull_schedule$year,
@@ -957,6 +981,8 @@ The protection leg is paid if default occurs. With 40% recovery, the loss given 
 $$
 (1-R) \times q_t \times e^{-r(t-0.5)}.
 $$
+
+<!-- result: protection-leg -->
 
 ```{r hull-cds-protection-leg}
 hull_protection_table <- data.frame(
@@ -991,6 +1017,8 @@ $$
 0.5 \times s \times q_t \times e^{-r(t-0.5)}.
 $$
 
+<!-- result: accrual-leg -->
+
 ```{r hull-cds-accrual-leg}
 hull_accrual_table <- data.frame(
   Time_years = fmt_num(hull_schedule$default_time, 1),
@@ -1013,6 +1041,8 @@ kable(
 ```
 
 The accrued-premium annuity is `r fmt_num(hull_components$accrual_annuity, 4)`. The total premium base is therefore the regular premium annuity plus the accrued-premium annuity.
+
+<!-- result: fair-spread -->
 
 ```{r hull-cds-fair-spread}
 hull_summary <- data.frame(
@@ -1055,6 +1085,8 @@ Solving for $s$ gives `r fmt_pct(hull_components$fair_spread, 4)`, or `r fmt_bps
 
 The same decomposition also explains mark-to-market value. Suppose an existing 5-year CDS contract was written at 150 basis points, while the current model inputs imply a fair spread of `r fmt_bps(hull_components$fair_spread, 1)` basis points. The protection seller is receiving more premium than a new fair contract would require under these inputs, so the existing contract has positive value to the seller.
 
+<!-- result: mark-to-market -->
+
 ```{r hull-cds-mtm}
 hull_contract_spread <- 0.015
 hull_mtm_seller <- hull_components$risky_annuity_with_accrual * hull_contract_spread -
@@ -1088,6 +1120,8 @@ kable(
 The value to the protection seller is `r fmt_num(hull_mtm_seller, 4)` per 1 of notional. The value to the protection buyer is the same number with the opposite sign. A CDS is a zero-value contract only when it is initiated at the current fair spread. After the market spread or default assumptions move, an old spread becomes valuable to one side and costly to the other.
 
 Hull also uses the CDS spread in the reverse direction. If the observed 5-year CDS spread is 100 basis points, and we keep the same risk-free rate and recovery assumption, we can solve for the flat hazard rate that makes the CDS fair spread equal to the observed quote.
+
+<!-- result: implied-hazard -->
 
 ```{r hull-cds-implied-hazard}
 hull_observed_spread <- 0.01
@@ -1143,6 +1177,8 @@ $$
 
 That is 120 basis points. The full Hull-style valuation gives `r fmt_bps(hull_components$fair_spread, 1)` basis points. The difference is small, but it is meaningful because the full valuation includes survival weighting, discounting, midpoint default timing, and accrued premium.
 
+<!-- result: spread-approximation -->
+
 ```{r hull-cds-approximation}
 hull_quick_spread <- hull_hazard * (1 - hull_recovery)
 hull_no_accrual_spread <- hull_components$protection_leg / hull_components$premium_annuity
@@ -1184,6 +1220,8 @@ kable(
 The quick approximation is deliberately simple. It treats the spread as expected annual loss. The full Hull-style spread is slightly higher than the quick approximation because the valuation tracks the exact timing of expected premium and protection payments. The version without accrued premium is slightly higher than the full version because it leaves out a payment that benefits the protection seller when default occurs between payment dates. Adding accrued premium increases the premium base, so the fair spread required to balance the protection leg falls.
 
 The next graph turns the same machinery into a sensitivity analysis. Keep the 5-year maturity and 5.00% risk-free rate fixed. Change only the flat hazard rate and recovery assumption. Each point reprices the CDS with the same Hull-style functions used above.
+
+<!-- result: spread-sensitivity -->
 
 ```{r}
 #| label: fig-hull-cds-spread-sensitivity
@@ -1288,6 +1326,8 @@ $$
 
 The next graph plots the same value for a range of contractual spreads.
 
+<!-- result: contract-value -->
+
 ```{r}
 #| label: fig-hull-cds-mtm-curve
 #| fig-cap: "Mark-to-market value to the protection seller as the contractual spread changes."
@@ -1347,6 +1387,8 @@ $$
 \mathrm{CDS01}=A_{\mathrm{risky}}\times 0.0001.
 $$
 
+<!-- result: cds01 -->
+
 ```{r hull-cds01}
 hull_cds01_per_unit <- hull_components$risky_annuity_with_accrual * 0.0001
 hull_cds01_notional <- hull_cds01_per_unit * 100000000
@@ -1372,6 +1414,8 @@ kable(
 For a 100 million notional CDS, a one-basis-point spread change is worth about `r paste0("$", format(round(hull_cds01_notional, 0), big.mark = ","))` under these assumptions. The risky annuity is useful beyond the fair-spread calculation because it converts spread movements into money.
 
 The Hull replication is therefore doing more than reproducing a textbook number. It creates a compact CDS toolkit.
+
+<!-- result: cds-checkpoint -->
 
 ```{r cds-toolkit-checkpoint}
 cds_toolkit_checkpoint <- data.frame(
@@ -1419,6 +1463,8 @@ We freeze these values in the code to keep the example reproducible. The goal is
 
 All bond prices in this example are quoted per 100 of face value. Yield spreads and CDS spreads are quoted in basis points. When the chapter uses CDS values per 1 of notional, it says so explicitly; when it scales to 100 million notional, the output is shown in dollars. Keeping those units separate avoids confusing a bond price, a spread, and a contract value.
 
+<!-- result: ford-inputs -->
+
 ```{r}
 ford_inputs <- data.frame(
   issuer = "Ford Motor Credit Company LLC",
@@ -1462,6 +1508,8 @@ kable(ford_inputs_table, caption = "Frozen inputs for the Ford Motor Credit bond
 The input table separates three types of information. The coupon, maturity date, and issuer describe the contract. The clean mid price and mid yield summarize the market quote. The Treasury benchmark, recovery assumption, and simplified maturity are modeling choices used to translate the quote into default-risk terms.
 
 The Ford block should be read as a worked market application. It uses real security information and real frozen market inputs, then maps them to a deliberately small annual model. That mapping is useful because the cash-flow, survival, recovery, and spread logic can be seen line by line. It is also a limitation because a desk-level valuation would need more market microstructure and bond-convention detail.
+
+<!-- result: ford-model-map -->
 
 ```{r ford-model-map}
 ford_model_map <- data.frame(
@@ -1510,6 +1558,8 @@ $$
 
 The final payment includes both principal and the last coupon. The function `coupon_bond_ytm()` uses `uniroot()` to search for the yield that makes the right-hand side equal to the observed price. We then pass that yield back to `price_coupon_from_yield()` to check the result.
 
+<!-- result: ford-yield@ford_benchmark_ytm -->
+
 ```{r}
 ford_benchmark_ytm <- coupon_bond_ytm(
   price = ford_inputs$clean_mid_price,
@@ -1547,6 +1597,8 @@ $$
 
 Because one basis point is $0.0001$ in decimal units, multiplying a decimal spread by $10{,}000$ converts it to basis points. The two calculations are
 
+<!-- result: ford-spreads@ford_benchmark_spread -->
+
 ```{r}
 ford_reported_spread <- ford_inputs$mid_yield - ford_inputs$treasury_3y
 ford_benchmark_spread <- ford_benchmark_ytm - ford_inputs$treasury_3y
@@ -1574,6 +1626,8 @@ $$
 P(y)=\sum_{t=1}^{T}\frac{C}{(1+y)^t}+\frac{F}{(1+y)^T}.
 $$
 
+<!-- result: ford-price-gap@ford_price_mapping_gap -->
+
 ```{r}
 ford_price_at_reported_yield <- price_coupon_from_yield(
   face = 100,
@@ -1599,6 +1653,8 @@ P_{\mathrm{mkt}}-P(0.05279)
 $$
 
 The price difference is measured per 100 of face value. The following table groups each pair of comparable quantities and records the direction of each difference.
+
+<!-- result: ford-quote-reconciliation -->
 
 ```{r}
 #| label: tbl-ford-quote-reconciliation
@@ -1652,6 +1708,8 @@ $$
 h_{\mathrm{approx}}\approx\frac{s_{\mathrm{benchmark}}}{1-R}.
 $$
 
+<!-- result: ford-hazard-estimate@ford_approx_h -->
+
 ```{r}
 ford_approx_h <- ford_benchmark_spread / (1 - ford_inputs$recovery)
 ```
@@ -1686,6 +1744,8 @@ $$
 $$
 
 The unknown is now $h$. The function `solve_flat_hazard_from_price()` searches for the value that reproduces the observed price. Despite the helper's name, its input is a discrete annual conditional probability, as defined in the survival schedule.
+
+<!-- result: ford-implied-hazard@ford_implied_h -->
 
 ```{r}
 ford_implied_h <- solve_flat_hazard_from_price(
@@ -1745,6 +1805,8 @@ $$
 
 Here $h_{\mathrm{cal}}\approx `r fmt_num(ford_implied_h, 8)`$. The code evaluates the protection payments and the surviving premium base separately.
 
+<!-- result: ford-cds@ford_cds_spread_at_implied_h -->
+
 ```{r}
 ford_cds_schedule <- survival_schedule(
   rep(ford_implied_h, ford_inputs$model_maturity_years)
@@ -1775,6 +1837,8 @@ $$
 
 At this spread, the premium leg equals the protection leg, `r fmt_num(ford_cds_protection, 8)` per unit of notional. The CDS spread is `r fmt_bps(ford_cds_spread_at_implied_h, 1)` basis points, while the bond benchmark spread is `r fmt_bps(ford_benchmark_spread, 2)` basis points. The bond spread summarizes a yield on promised coupon and principal payments. The CDS spread prices a premium stream contingent on survival against a payment contingent on default. Their different cash flows explain why equal credit assumptions can produce different spread measures.
 
+<!-- result: ford-spread-comparison -->
+
 ```{r}
 ford_spread_table <- data.frame(
   Quantity = c(
@@ -1804,6 +1868,8 @@ kable(
 The table summarizes the calculations just developed. Its two default probabilities both originate in the same quote. A relative-value assessment will require a third input, $h_{\mathrm{analyst}}$, chosen independently of this bond's price. That pricing assumption lets us ask whether the market price offers enough compensation for the credit risk the analyst is prepared to assume.
 
 The same calculation can be read as a compact credit-spread workflow. This workflow is the applied value of the section. It turns a quoted bond into a default assumption, then turns that default assumption back into a bond or CDS valuation output.
+
+<!-- result: ford-workflow -->
 
 ```{r}
 ford_workflow_table <- data.frame(
@@ -1837,6 +1903,8 @@ kable(ford_workflow_table, caption = "A compact workflow for reading the Ford bo
 ```
 
 The Merton example, the Hull CDS benchmark, and the Ford bond now sit on the same valuation map. Each one starts from a credit-risk input, combines it with recovery and discounting assumptions, and produces a spread-like compensation number. Treat the comparison below as a scale check. It is not an issuer ranking because the Merton firm is a worked example, Hull's CDS is a benchmark contract, and the Ford bond is a market snapshot with a different horizon.
+
+<!-- result: cds-comparison -->
 
 ```{r}
 cds_comparison_table <- data.frame(
@@ -1909,6 +1977,8 @@ A positive spread gap means that the market benchmark offers more spread than th
 
 We adopt a neutral band of $\pm5$ basis points. A gap strictly above $+5$ basis points is classified as cheap under the analyst's view; a gap strictly below $-5$ basis points is classified as expensive. Both endpoints belong to the neutral interval. The five-basis-point threshold is an illustrative decision assumption. In a market application, its calibration would require evidence about bid-ask spreads, trading costs, and model uncertainty.
 
+<!-- result: relative-value-rule -->
+
 ```{r}
 relative_value_threshold <- 0.0005
 
@@ -1966,6 +2036,8 @@ P_{\mathrm{model}}(0.02,0.40)={}&
 $$
 
 We calculate this price and then find the yield that discounts the promised payments to the same value.
+
+<!-- result: ford-analyst-price@ford_analyst_price -->
 
 ```{r}
 ford_analyst_h <- 0.02
@@ -2025,7 +2097,7 @@ We repeat the procedure for analyst assumptions of 1% and 3%. We also include $h
 
 ```{r}
 relative_value <- data.frame(
-  h = c(0.01, ford_implied_h, 0.02, 0.03),
+  h = c(0.01, ford_implied_h, ford_analyst_h, 0.03),
   source = c("Analyst assumption", "Price calibration",
              "Analyst assumption", "Analyst assumption")
 )
@@ -2075,6 +2147,8 @@ stopifnot(
 )
 ```
 
+<!-- result: ford-relative-value -->
+
 ```{r}
 #| label: tbl-ford-relative-value
 relative_value_table <- data.frame(
@@ -2099,6 +2173,8 @@ kable(
 In @tbl-ford-relative-value, the 1% assumption values the bond above its market price and produces a spread gap above the neutral band. The bond looks cheap under that view. The 3% assumption requires more compensation than the market offers and produces a gap below the band, so the same bond looks expensive. The worked 2% case also falls in the expensive category. The calibrated row matches both references by construction. Agreement in that row verifies the calculations; the independent assumptions determine the investment assessment.
 
 @fig-ford-relative-value shows the same comparisons in spread units. The gray band extends five basis points on either side of the benchmark. Because the gap is benchmark minus model spread, a bar below the band corresponds to the cheap classification and a bar above the band corresponds to the expensive classification. The gray calibrated bar meets the benchmark line.
+
+<!-- result: ford-relative-value-plot -->
 
 ```{r}
 #| label: fig-ford-relative-value
@@ -2143,6 +2219,8 @@ ggplot(relative_value_plot, aes(x = position, y = 10000 * model_spread)) +
 ```
 
 @fig-ford-relative-value-price-gap places the same four cases in price units. Positive values indicate a model valuation above the observed price, while negative values indicate a valuation below it. For the three independent assumptions shown here, each spread gap is outside the neutral band, so the price signs agree with the cheap or expensive labels. Classification still uses the spread threshold; a small price difference alone would require checking the corresponding spread gap.
+
+<!-- result: ford-price-gaps -->
 
 ```{r}
 #| label: fig-ford-relative-value-price-gap
@@ -2214,7 +2292,7 @@ The code carries out both exercises for each recovery assumption.
 
 ```{r}
 recovery_grid <- c(0.20, 0.40, 0.60)
-recovery_sensitivity_h <- 0.02
+recovery_sensitivity_h <- ford_analyst_h
 recovery_sensitivity <- data.frame(
   recovery = recovery_grid,
   price_implied_h = sapply(recovery_grid, function(rec) {
@@ -2282,6 +2360,8 @@ $$
 
 The gap lies below the neutral band, giving an expensive classification under the 2% default view and 20% recovery. The remaining recovery rows repeat the same operations. In the table, the column marked A reports the recalibrated probability. The three columns marked B use the fixed analyst probability and report its model spread, spread gap, and classification.
 
+<!-- result: ford-recovery -->
+
 ```{r}
 #| label: tbl-ford-recovery
 recovery_sensitivity_table <- data.frame(
@@ -2315,6 +2395,8 @@ Within the stated assumptions, the investment conclusion is explicit. At 40% rec
 The first chapters estimated default risk from borrower data and firm balance-sheet information. This chapter shows how credit risk is priced in debt markets. A risky bond price is the present value of promised cash flows adjusted for survival, default, and recovery. A CDS spread is the premium that equates the expected discounted protection payment with the expected discounted premium payments.
 
 The chapter can be summarized as an analyst checklist. The checklist keeps the observed quote, the model-compatible benchmark, the model-implied fair value, and the credit assumptions that connect them separate.
+
+<!-- result: credit-spread-checklist -->
 
 ```{r}
 credit_spread_checklist <- data.frame(

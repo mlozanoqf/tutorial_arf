@@ -4,6 +4,8 @@ The previous sections prepared the XGBoost matrices and inspected how boosting r
 
 The estimation happens in the call to `xgboost::xgb.train()`. The inputs to that call identify what is being learned, from which data, and for how many boosting rounds. The printed training log is suppressed with `verbose = 0` so the book output stays compact, but the model still stores the final fitted trees and the evaluation history.
 
+<!-- result: estimation-inputs -->
+
 ```{r}
 xgb_estimation_inputs <- data.frame(
   Argument = c(
@@ -47,6 +49,8 @@ ROC_xgb <- pROC::roc(test$loan_st, pred_xgb, quiet = TRUE)
 ```
 
 After this chunk, the model has been estimated. The next table makes the fitted object visible. The most important out-of-sample quantities are the test-set predictions, test AUC, and test Brier score. The training metrics are useful as diagnostics, but they are not the final criterion for credit-scoring performance.
+
+<!-- result: xgboost-summary -->
 
 ```{r}
 pred_xgb_train <- predict(xgb_model, newdata = xgb_train)
@@ -105,6 +109,8 @@ knitr::kable(
 
 The fitted object is valuable because it produces applicant-level PDs. The next two figures make those final predictions visible. The first figure compares the final PD distributions from the full logistic model and XGBoost. The second figure compares each XGBoost PD with the full logistic-model PD from Chapter 1 for the same test-set applicant, with separate panels for observed defaults and non-defaults.
 
+<!-- result: final-densities -->
+
 ```{r}
 #| label: fig-xgb-final-pd-distribution
 #| fig-cap: "Final predicted PD distributions for the full logistic model and XGBoost."
@@ -153,6 +159,8 @@ ggplot(
 ```
 
 Both models assign low PDs to many applicants, and the right tail is where the comparison becomes informative. The median PD is `r fmt_pct(xgb_logistic_pd_quantiles[["50%"]], 2)` for `logi_full` and `r fmt_pct(xgb_final_pd_quantiles[["50%"]], 2)` for XGBoost. At the 90th percentile, the corresponding values are `r fmt_pct(xgb_logistic_pd_quantiles[["90%"]], 2)` and `r fmt_pct(xgb_final_pd_quantiles[["90%"]], 2)`. At the 99th percentile, they are `r fmt_pct(xgb_logistic_pd_quantiles[["99%"]], 2)` and `r fmt_pct(xgb_final_pd_quantiles[["99%"]], 2)`. The plot therefore asks a credit-scoring question. Does the challenger model merely reproduce the logistic score, or does it redistribute applicants across the risk scale in a way that may change approvals, rejections, and expected losses?
+
+<!-- result: prediction-comparison -->
 
 ```{r}
 #| label: fig-xgb-logistic-pd-comparison
@@ -289,6 +297,8 @@ xgb_test_auc_declines_after_best <- xgb_best_test_row$rounds < xgb_final_round &
   xgb_final_test_auc < xgb_best_test_row$auc
 ```
 
+<!-- result: learning-curve -->
+
 ```{r}
 #| label: fig-xgboost-learning
 #| fig-cap: "XGBoost learning curve: test AUC with train AUC as a diagnostic reference."
@@ -303,6 +313,8 @@ ggplot(xgb_learning_curve, aes(x = rounds, y = auc, color = series)) +
 ```
 
 The red test-AUC line is the main out-of-sample quantity in @fig-xgboost-learning. The blue train-AUC line is included as a diagnostic reference. A direct overfitting check has two parts. First, inspect whether test AUC deteriorates as more boosting rounds are added. Second, compare how far train AUC sits above test AUC at the final model.
+
+<!-- result: overfitting -->
 
 ```{r}
 xgb_overfitting_check <- data.frame(
@@ -351,6 +363,8 @@ The curve is a diagnostic. A careful optimization workflow would use cross-valid
 
 The distinction between the teaching workflow and a production workflow is important. This chapter uses the same test set repeatedly because the objective is to make the comparison visible. In production, the analyst should separate three tasks. Fit the model, choose tuning parameters, and report final performance.
 
+<!-- result: validation -->
+
 ```{r XGBoost validation workflow}
 xgb_validation_workflow <- data.frame(
   Stage = c(
@@ -382,6 +396,8 @@ knitr::kable(
 ```
 
 The learning curve should therefore be read as a diagnostic rather than a full tuning exercise. If test AUC rose and then deteriorated, the analyst would stop adding trees. If validation calibration worsened while AUC improved, the analyst might keep the ranking model and recalibrate the probabilities before using them for pricing or provisioning.
+
+<!-- result: performance -->
 
 ```{r XGBoost prediction range}
 xgb_prediction_range_table <- data.frame(

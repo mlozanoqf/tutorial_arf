@@ -7,7 +7,7 @@ hull_horizon <- 5
 hull_threshold <- default_threshold[hull_horizon]
 hull_pd <- pd_cum[hull_horizon]
 hull_rho <- hull_example_247_rho
-rho_scenarios <- c(0, 0.2, 0.5)
+rho_scenarios <- c(0, hull_rho, 0.5)
 
 simulate_default_counts <- function(rho) {
   latent <- simulate_latent_credit(
@@ -55,7 +55,7 @@ names(event_summary_table) <- c(
   "P(>=1)",
   "P(>=3)",
   "P(>=5)",
-  "P(10)"
+  paste0("P(", n_firms_hull, ")")
 )
 
 count_probability_matrix <- sapply(default_scenarios, function(x) {
@@ -74,9 +74,10 @@ $$
 
 The R code creates the matrix.
 
+<!-- result: correlation-matrix -->
+
 ```{r}
-n_firms_hull <- 10
-rho <- 0.2
+rho <- hull_rho
 
 sigma <- matrix(rho, nrow = n_firms_hull, ncol = n_firms_hull)
 diag(sigma) <- 1
@@ -89,9 +90,9 @@ kable(
 
 The simulation then creates one row per scenario and one column per firm. Each cell is a simulated credit-state score. The threshold rule converts those scores into defaults.
 
-```{r}
-portfolio_sims <- 100000
+<!-- result: default-counts -->
 
+```{r}
 set.seed(130575)
 credit_state <- MASS::mvrnorm(
   n = portfolio_sims,
@@ -99,7 +100,7 @@ credit_state <- MASS::mvrnorm(
   Sigma = sigma
 )
 
-threshold_5y <- qnorm(0.15)
+threshold_5y <- hull_threshold
 defaults_5y <- credit_state <= threshold_5y
 default_count_5y <- rowSums(defaults_5y)
 head(default_count_5y)
@@ -108,6 +109,8 @@ head(default_count_5y)
 The object `defaults_5y` is the key credit-risk object. It is a matrix of TRUE/FALSE binary default variables. A row is one simulated credit scenario. A column is one firm. The sum across a row is the number of defaults in that portfolio scenario.
 
 For the Hull correlation case $\rho=`r fmt_num(hull_rho, 1)`$, the simulated distribution of the number of defaults by year 5 is shown below.
+
+<!-- result: count-distribution -->
 
 ```{r}
 hull_distribution_table <- data.frame(
@@ -126,6 +129,8 @@ kable(
 This table gives more information than the individual PD. The 5-year PD of each firm is still `r fmt_pct(hull_pd, 2)`, while the portfolio manager also sees the probability of no defaults, one default, several defaults, and a cluster of defaults.
 
 The next table compares different common-shock correlations while keeping the individual PD fixed.
+
+<!-- result: default-count-probabilities -->
 
 ```{r}
 kable(
@@ -148,6 +153,8 @@ E[N_{\text{defaults}}]
 $$
 
 Linearity of expectation gives the same average under independence, weak correlation, or high correlation. Correlation changes the shape of the distribution. Higher correlation increases the probability of very quiet portfolios and also the probability of severe default clusters. It reduces the middle cases where diversification works smoothly.
+
+<!-- result: count-probability-plot -->
 
 ```{r}
 #| label: fig-ten-firm-default-count-distribution
@@ -176,7 +183,7 @@ ggplot(
     expand = expansion(mult = c(0.02, 0.08))
   ) +
   labs(
-    x = "Number of defaults by year 5",
+    x = paste("Number of defaults by year", hull_horizon),
     y = "Simulated probability",
     color = "Copula correlation"
   ) +

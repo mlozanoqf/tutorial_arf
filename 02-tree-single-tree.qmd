@@ -14,6 +14,8 @@ This is very different from logistic regression. Logistic regression creates one
 
 The tradeoff is visible from the formula. A leaf-level PD is simple because it is just a historical default rate inside one group. At the same time, all applicants inside that group receive the same PD. The tree can separate risk only through the leaves it creates.
 
+<!-- result: fitted-tree -->
+
 ```{r Single decision tree}
 tree_formula <- loan_st ~ age + int + grade + log(l_amnt) + log(income) +
   emp_len + home + sex + region
@@ -39,6 +41,8 @@ The numbers at the beginning of the printed lines are internal node identifiers 
 The rest of each printed line summarizes the training observations in that node. For a line such as `31) log(l_amnt)>=9.041904 81 26 1 (0.32098765 0.67901235) *`, the node contains 81 training applicants. The predicted class is 1, which means default. The number 26 is the classification loss in that node. If the node predicts default, 26 non-default observations would be classified incorrectly. The two values in parentheses are the class proportions, first no default and then default. Therefore, the default rate in this terminal node is 0.67901235, or 67.90%. The asterisk means that the node is terminal. No further split is made below that line.
 
 The figure below reads the same fitted tree as a credit-risk map. Each rectangle is one node. To make the diagram easy to read, the terminal boxes are labeled Leaf 1 to Leaf 5 from left to right. Those labels are teaching labels used in the figure and in the table below. The rule printed in a box is the local rule for reaching that box from its parent. The PD is the empirical default rate among applicants in that node. For internal nodes, that rate summarizes the borrowers who have reached that point. For terminal leaves, it becomes the predicted PD assigned to new applicants. The last line shows the same calculation behind the formula above, defaults divided by applicants. Darker colors indicate higher default risk.
+
+<!-- result: decision-tree -->
 
 ```{r}
 #| label: fig-single-decision-tree
@@ -166,6 +170,8 @@ In this fitted tree, there are `r sum(!tree_nodes$is_leaf)` split nodes and `r s
 
 The table below expands the same `r sum(tree_nodes$is_leaf)` leaves shown in the figure. A terminal box shows its local rule, while the full scoring rule also includes every previous rule on the path. For example, the bottom-right red leaf combines the final loan-amount condition with the previous conditions on region, grade, and income. The table stacks those inherited conditions into one row, so each row is one complete path used for prediction.
 
+<!-- result: terminal-leaves -->
+
 ```{r}
 #| results: asis
 leaf_paths <- path.rpart(simple_tree, nodes = leaf_ids, print.it = FALSE)
@@ -231,6 +237,8 @@ knitr::kable(
 The lowest-risk leaf in this fitted tree assigns a PD of `r fmt_pct(leaf_summary$default_rate[lowest_leaf_index], 2)`. The highest-risk leaf assigns a PD of `r fmt_pct(leaf_summary$default_rate[highest_leaf_index], 2)`. The highest-risk path is Leaf `r leaf_summary$leaf_number[highest_leaf_index]`, reached by `r leaf_path_plain[highest_leaf_index]`. This range is the main intuition behind a tree score. Applicants are sorted into different regions of the training data, and each region carries its own historical default rate.
 
 However, a single tree has an important weakness. It can be unstable. A small change in the training data can produce a different set of splits. A tree can also be too simple if it is shallow, or too noisy if it is allowed to grow too deep. This creates a natural motivation for ensemble methods, where many trees are combined to reduce dependence on one tree.
+
+<!-- result: tree-predictions -->
 
 ```{r Single tree predictions}
 pred_tree_simple <- predict(simple_tree, newdata = test, type = "prob")[, "1"]

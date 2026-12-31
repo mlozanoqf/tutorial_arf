@@ -1,6 +1,8 @@
 project:
   type: book
   output-dir: _book
+  post-render:
+    - tools/downloads.R
 
 book:
   title: "Credit Risk Modeling with R"

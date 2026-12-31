@@ -39,6 +39,8 @@ xgb_top_shap_features <- xgb_shap_importance |>
   pull(feature)
 ```
 
+<!-- result: feature-gain -->
+
 ```{r}
 #| label: fig-xgboost-importance
 #| fig-cap: "XGBoost feature importance."
@@ -64,6 +66,8 @@ F_i = \phi_0 + \sum_j \phi_{ij},
 $$
 
 The contributions $\phi_{ij}$ are on the model-score scale before the logistic transformation. A positive contribution increases the score and therefore pushes the prediction toward higher default risk; a negative contribution lowers the score and pushes the prediction toward lower default risk. In code, `xgb_shap <- predict(xgb_model, newdata = xgb_test, predcontrib = TRUE)` creates the contribution values. The `BIAS` column corresponds to $\phi_0$, and the other columns correspond to the feature contributions $\phi_{ij}$.
+
+<!-- result: shap-importance -->
 
 ```{r}
 #| label: fig-xgboost-shap-importance
@@ -123,6 +127,8 @@ john_xgb_contribution_table <- data.frame(
   slice_head(n = 8)
 ```
 
+<!-- result: applicant-pds -->
+
 ```{r XGBoost John Doe predictions}
 selected_prediction_indices <- c(
   john_doe_index,
@@ -181,6 +187,8 @@ $$
 
 The next table verifies the mechanics. The baseline plus all feature contributions gives the XGBoost score $F_i$. Applying the logistic transformation to that score gives the same probability returned by `predict(xgb_model, ...)`.
 
+<!-- result: applicant-score -->
+
 ```{r XGBoost John Doe score reconstruction}
 john_xgb_score_table <- data.frame(
   Component = john_xgb_score_summary$component,
@@ -201,6 +209,8 @@ knitr::kable(
 ```
 
 The largest local contributions for John Doe are:
+
+<!-- result: contributions -->
 
 ```{r XGBoost John Doe local contributions}
 john_xgb_contribution_table |>
@@ -271,6 +281,8 @@ pd_income_high <- pd_income[which.max(pd_income$value), ]
 pd_age_min_pd <- min(pd_age$average_predicted_pd)
 pd_age_max_pd <- max(pd_age$average_predicted_pd)
 ```
+
+<!-- result: partial-dependence -->
 
 ```{r}
 #| label: fig-xgboost-partial-dependence

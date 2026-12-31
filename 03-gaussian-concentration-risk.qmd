@@ -61,6 +61,8 @@ The comparison uses two portfolios.
 
 Both portfolios have $100 million of total EAD. Since all firms have the same PD and recovery, expected loss is almost the same. Tail loss becomes larger when the high-exposure borrower appears in severe default scenarios.
 
+<!-- result: concentration-risk -->
+
 ```{r}
 kable(
   concentration_summary_table,
@@ -72,6 +74,8 @@ kable(
 The reason is simple and important. In the equal-exposure portfolio, each default adds the same loss. In the concentrated portfolio, the default of the largest borrower creates a much larger loss jump. The default-count distribution stays the same, while the loss distribution changes.
 
 Numerically, one default in the equal-exposure portfolio adds `r fmt_musd(equal_single_default_loss)` of loss. The default of the largest borrower in the concentrated portfolio adds `r fmt_musd(large_borrower_default_loss)`. That larger jump raises 99.9% economic capital by `r fmt_musd(concentration_capital_increase)` even though the total EAD, PDs, recoveries, and simulated default scenarios are held fixed.
+
+<!-- result: concentration-losses -->
 
 ```{r}
 #| label: fig-concentration-risk-losses

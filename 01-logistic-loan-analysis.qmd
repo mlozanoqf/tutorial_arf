@@ -4,12 +4,6 @@ The practical credit-scoring problem begins before the bank knows the outcome of
 
 This is a binary prediction problem because each historical loan has one of two observed outcomes, default or no default. In this chapter, logistic regression gives us a transparent first benchmark. We estimate the model on a training sample, use it to generate predicted probabilities for new applicants in a test sample, and then ask whether those probabilities lead to useful credit decisions. The key object is a decision rule built from statistical predictions. It tells us which applications should be accepted, which should be rejected, and what bad rate follows from that rule.
 
-```{r echo=FALSE}
-# This removes all items in environment. 
-# It is a good practice to start your code this way.
-rm(list=ls())
-```
-
 ::: {.callout-note}
 ## Reproducing this chapter
 

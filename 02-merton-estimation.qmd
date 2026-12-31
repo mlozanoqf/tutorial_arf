@@ -233,6 +233,8 @@ From $d_2$ to the risk-neutral PD
 
 Calculate the Merton risk-neutral probability of default as a function of $V_0$ and $\sigma_V$. In Hull's notation, this probability is $N(-d_2)$. The next paragraphs unpack what that notation means.
 
+<!-- result: merton-estimates -->
+
 ```{r}
 PD <- function(V0, sv) { 
   pnorm(-(((log(V0 / D) + (rf + sv^2 / 2) * TT) / 
@@ -259,6 +261,8 @@ knitr::kable(
 The risk-neutral probability of default is `r fmt_num(pd, 7)`, or `r fmt_pct(pd, 4)`. This number is market-implied by the option-pricing structure of the model. It answers a pricing question. Under the risk-neutral distribution used to value equity, how much weight is assigned to default states? A direct historical or real-world default probability would require a separate calibration from risk-neutral probabilities to real-world probabilities.
 
 The next table isolates $d_1$, $d_2$, $N(d_1)$ and $N(d_2)$ so we can connect the formula to the default region.
+
+<!-- result: default-probability -->
 
 ```{r}
 # Inspect the role of d and N(d).
@@ -318,6 +322,8 @@ This is why the `r fmt_pct(pd, 4)` probability should be read as a risk-neutral 
 The next figure illustrates how $N(-d_2)$ appears as the left-tail default area under the standard normal distribution.
 
 Figure @fig-trartpod shows exactly this area in red. Every point in the red tail represents a standardized future asset value low enough to make $V_T<D$ at maturity.
+
+<!-- result: normal-default-area -->
 
 ```{r}
 #| label: fig-trartpod
@@ -402,6 +408,8 @@ Checking the numerical solution
 
 The next diagnostic checks the minimization that leads to $V_0$ and $\sigma_V$. Equations 24.3 and 24.4 in [@Hull] are solved numerically in this implementation, so $V_0$ and $\sigma_V$ come from minimizing the squared pricing errors. To check the solution, we retrieve the value of $F(V_0,\sigma_V)^2+G(V_0,\sigma_V)^2$ evaluated at the estimated pair $(\widehat{V}_0,\widehat{\sigma}_V)$. This objective function is positive because both errors are squared, so a good solution should produce a value close to zero.
 
+<!-- result: objective-minimum -->
+
 ```{r}
 merton_objective_at_solution <- min.footnote10(x = c(V0, sv))
 
@@ -436,6 +444,8 @@ FG.V0 <- mapply(FG, V0.seq, sv.rep)
 ```
 
 The first slice is the objective function as a function of $V_0$ while $\sigma_V$ is held at its estimated value.
+
+<!-- result: asset-value-objective -->
 
 ```{r}
 #| label: fig-hwftvotaactvoaatz
@@ -478,6 +488,8 @@ ggplot2::ggplot(slice_v0_data, ggplot2::aes(x = asset_value, y = objective)) +
 @fig-hwftvotaactvoaatz is a one-dimensional slice of the minimization problem. In this slice, $\sigma_V$ is held fixed at the estimated value and only $V_0$ changes. The vertical dashed line marks the estimated asset value, and the red circle marks the value of the objective function at that estimate. The curve reaches its lowest point near the estimated $V_0$, so nearby alternatives for the asset value produce larger squared errors in equations 24.3 and 24.4. Economically, moving away from this $V_0$ makes it harder for the model to match both the observed equity value and the observed equity volatility.
 
 This figure is a diagnostic check separate from the estimation method. It shows that, conditional on the estimated $\sigma_V$, the optimizer has found a sensible asset value. For completeness, we now make the symmetric check by fixing $V_0$ and varying $\sigma_V$.
+
+<!-- result: volatility-objective -->
 
 ```{r}
 #| label: fig-hwftvotaatzactvota
@@ -533,6 +545,8 @@ Taken together, @fig-hwftvotaactvoaatz and @fig-hwftvotaatzactvota show that the
 z <- outer(V0.seq, sv.seq, FG) # z is now 100x100 matrix.
 ```
 Contour plots, also called level plots, show a three-dimensional objective function on a two-dimensional plane.
+
+<!-- result: objective-contours -->
 
 ```{r}
 #| label: fig-motfacv
@@ -636,6 +650,8 @@ Each contour line connects combinations of $V_0$ and $\sigma_V$ that produce the
 The interactive surface shows the same objective function in three dimensions. In HTML, it can be rotated to inspect how the low-objective region sits around the estimated pair.
 
 
+<!-- result: interactive-objective -->
+
 ```{r}
 #| label: fig-motfaiv
 #| fig-cap: "Minimization of the function: an interactive view."
@@ -647,6 +663,8 @@ hide_colorbar()
 ```
 
 The diagnostics can be summarized as follows.
+
+<!-- result: optimization-diagnostics -->
 
 ```{r merton-optimization-diagnostic-summary}
 merton_optimization_diagnostic <- data.frame(
@@ -687,6 +705,8 @@ Model-implied debt value and spread
 :::
 
 The fitted Merton model also implies debt-related measures. These are not new observed inputs. They are computed from the estimated asset value, the observed equity value, and the promised debt payment due at maturity.
+
+<!-- result: debt-value -->
 
 ```{r}
 # Model-implied debt quantities.
@@ -885,6 +905,8 @@ s=y-rf.
 $$
 
 The code below calculates these quantities.
+
+<!-- result: implied-yield -->
 
 ```{r}
 merton_implied_debt_yield <- (1 / TT) * log(D / market_value_debt)

@@ -15,16 +15,16 @@ Which action produces the lower model-implied probability of default? Should she
 ```{r}
 D.seq <- seq(from = 0.1, to = 13, by = 0.1)
 pd_initial <- pd1
-pd_scenario_2_initial <- pd(2, se, rf, TT, 2)
-pd_scenario_3_initial <- pd(E0, se, rf, 1.5, 6)
 scenario1_reduce_D <- pd(E0, se, rf, TT, D - 2)
 scenario1_raise_E <- pd(E0 + 2, se, rf, TT, D)
 scenario2_E0 <- 2
 scenario2_D <- 2
+pd_scenario_2_initial <- pd(scenario2_E0, se, rf, TT, scenario2_D)
 scenario2_reduce_D <- pd(scenario2_E0, se, rf, TT, scenario2_D - 1)
 scenario2_raise_E <- pd(scenario2_E0 + 1, se, rf, TT, scenario2_D)
 scenario3_T <- 1.5
 scenario3_D <- 6
+pd_scenario_3_initial <- pd(E0, se, rf, scenario3_T, scenario3_D)
 scenario3_more_debt <- pd(E0, se, rf, scenario3_T, scenario3_D + 2)
 scenario3_more_time <- pd(E0, se, rf, scenario3_T + 0.5, scenario3_D)
 # Evaluate pd function: E0 changes from 1 to 5; D goes from 0.1 to 13.
@@ -118,6 +118,8 @@ plot_capital_structure <- function(curve_data, color_values,
 
 Before reading the figures, keep the three scenario comparisons in one place. Each row reports the starting position, the two actions considered, and the model-implied PD after each action.
 
+<!-- result: capital-structure-scenarios -->
+
 ```{r capital-structure-scenario-summary}
 capital_structure_summary <- data.frame(
   Scenario = c(
@@ -173,6 +175,8 @@ knitr::kable(
 
 @fig-gppodacs shows the first comparison area. The horizontal axis changes the promised debt payment due at maturity, $D$. Each colored curve fixes one equity value, $E_0$, and recomputes the Merton risk-neutral PD for different levels of $D$. The black curve is the original equity value, $E_0=`r fmt_num(E0, 0)`$. The vertical dashed line marks the original promised debt payment, $D=`r fmt_num(D, 0)`$, and the horizontal dashed line marks the original risk-neutral PD. Their intersection is the initial firm position.
 
+<!-- result: initial-capital-structure -->
+
 ```{r}
 #| label: fig-gppodacs
 #| fig-cap: "Initial capital-structure position and Merton risk-neutral PD."
@@ -198,6 +202,8 @@ plot_capital_structure(
 ```
 
 @fig-gspodacs adds the two actions Daenerys is considering. Moving left from $D=`r fmt_num(D, 0)`$ to $D=`r fmt_num(D - 2, 0)`$ represents reducing the promised debt payment while staying on the black curve because $E_0$ remains unchanged. Moving from the black curve to the red curve at the same $D=`r fmt_num(D, 0)`$ represents increasing equity from $E_0=`r fmt_num(E0, 0)`$ to $E_0=`r fmt_num(E0 + 2, 0)`$. The yellow point therefore reads the debt-reduction alternative, and the red point reads the equity-injection alternative.
+
+<!-- result: debt-reduction -->
 
 ```{r}
 #| label: fig-gspodacs
@@ -226,6 +232,8 @@ Scenario 2. A different starting balance sheet
 Consider a different initial situation. Now, $E_0=2$ and $D=2$ while the remaining observed inputs are unchanged. In this case, the risk-neutral probability of default is `r fmt_pct(pd_scenario_2_initial, 2)`. Which action produces the lower model-implied probability of default? Should she reduce the promised debt payment $D$ by 1, or increase the equity value $E_0$ by 1?
 
 @fig-gp2podacs repeats the same visual logic with a different starting point. The initial firm is now on the purple curve because the starting equity value is $E_0=`r fmt_num(scenario2_E0, 0)`$, not $E_0=`r fmt_num(E0, 0)`$. The vertical dashed line marks $D=`r fmt_num(scenario2_D, 0)`$, and the horizontal dashed line marks the corresponding initial PD.
+
+<!-- result: alternative-capital-structure -->
 
 ```{r}
 #| label: fig-gp2podacs
@@ -261,6 +269,8 @@ plot_capital_structure(
 ```
 
 @fig-gs2podacs adds the two alternatives. Reducing the promised debt payment moves the firm left along the purple curve from $D=`r fmt_num(scenario2_D, 0)`$ to $D=`r fmt_num(scenario2_D - 1, 0)`$, which is shown by the yellow point. Increasing equity from $E_0=`r fmt_num(scenario2_E0, 0)`$ to $E_0=`r fmt_num(scenario2_E0 + 1, 0)`$ moves the firm from the purple curve to the black curve while keeping $D=`r fmt_num(scenario2_D, 0)`$, which is shown by the black point.
+
+<!-- result: equity-injection -->
 
 ```{r}
 #| label: fig-gs2podacs
@@ -315,6 +325,8 @@ T5 <- mapply(pd, E0, se, rf, 2.5, D.seq)
 
 @fig-gp3mdolm changes the meaning of the colored curves. In the previous scenarios, colors represented different equity values. Here, colors represent different maturities. The black curve is the initial maturity, $T=`r fmt_num(scenario3_T, 1)`$. The vertical dashed line marks the initial promised debt payment, $D=`r fmt_num(scenario3_D, 0)`$, and the horizontal dashed line marks the initial risk-neutral PD.
 
+<!-- result: maturity-and-default -->
+
 ```{r}
 #| label: fig-gp3mdolm
 #| fig-cap: "Initial maturity-debt position and Merton risk-neutral PD."
@@ -346,6 +358,8 @@ plot_capital_structure(
 ```
 
 @fig-ga3mdolm adds the two financing choices. Increasing the promised debt payment from $D=`r fmt_num(scenario3_D, 0)`$ to $D=`r fmt_num(scenario3_D + 2, 0)`$ moves right along the black curve because maturity remains $T=`r fmt_num(scenario3_T, 1)`$. Extending maturity from $T=`r fmt_num(scenario3_T, 1)`$ to $T=`r fmt_num(scenario3_T + 0.5, 1)`$ moves from the black curve to the purple curve while keeping $D=`r fmt_num(scenario3_D, 0)`$. The yellow point is therefore the additional-debt alternative, and the purple point is the longer-maturity alternative.
+
+<!-- result: debt-versus-maturity -->
 
 ```{r}
 #| label: fig-ga3mdolm

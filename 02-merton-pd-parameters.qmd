@@ -51,9 +51,11 @@ pd <- function(E0, se, rf, TT, D) {
 }
 ```
 
+<!-- result: probability-function -->
+
 ```{r}
 # Evaluate the case of the textbook example.
-pd1 <- pd(3, 0.8, 0.05, 1, 10)
+pd1 <- pd(E0, se, rf, TT, D)
 knitr::kable(
   data.frame(
     Quantity = c(
@@ -169,6 +171,8 @@ One-input sensitivity curves
 
 The first curve asks how the risk-neutral PD changes as the observed equity value $E_0$ changes. The code evaluates the probability-of-default function 50 times, once for each value of $E_0$ from 1 to 20. At each value of $E_0$, the code re-estimates $V_0$ and $\sigma_V$ and then computes a new risk-neutral probability of default.
 
+<!-- result: equity-sensitivity -->
+
 ```{r}
 #| label: fig-tpodaafoteaatz
 #| fig-cap: "The risk-neutral probability of default as a function of the equity at time zero."
@@ -182,6 +186,8 @@ plot_pd_sensitivity(
 ```
 
 These relationships between the observable inputs and the risk-neutral probability of default are nonlinear. The current level of each input shapes the result because the same absolute change can have a high or low impact depending on where the firm starts.
+
+<!-- result: rate-sensitivity -->
 
 ```{r}
 #| label: fig-tpodaafotrfr
@@ -199,6 +205,8 @@ plot_pd_sensitivity(
 
 The next curve changes the promised debt payment due at maturity, $D$. Increasing or decreasing $D$ by 1 unit can have a different impact on the model-implied probability of default because the curve is nonlinear.
 
+<!-- result: debt-sensitivity -->
+
 ```{r}
 #| label: fig-tpodaafotd
 #| fig-cap: "The risk-neutral probability of default as a function of the promised debt payment due at maturity."
@@ -213,6 +221,8 @@ plot_pd_sensitivity(
 
 The maturity curve requires a careful reading. In this model-implied sensitivity exercise, changing maturity also triggers a new solution for $V_0$ and $\sigma_V$. For each maturity value on the horizontal axis, the remaining observable inputs are kept fixed, the unobserved asset quantities are re-estimated, and the risk-neutral PD is recomputed. This is a model comparison. A real debt negotiation would also depend on cash flows, covenants, recovery, refinancing risk, and the bank's required spread.
 
+<!-- result: maturity-sensitivity -->
+
 ```{r}
 #| label: fig-tpodaafotdm
 #| fig-cap: "The risk-neutral probability of default as a function of debt maturity."
@@ -225,6 +235,8 @@ plot_pd_sensitivity(
 ```
 
 The last one-input curve changes the observed equity volatility $\sigma_E$.
+
+<!-- result: volatility-sensitivity -->
 
 ```{r}
 #| label: fig-tpodaafote
@@ -239,6 +251,8 @@ plot_pd_sensitivity(
 ```
 
 The five one-input figures are easier to use when their messages are read together. The next table summarizes the grid calculation behind the plots. Each row changes one observed input, solves the Merton equations again, and reports the lowest and highest risk-neutral PD on that grid.
+
+<!-- result: sensitivity-summary -->
 
 ```{r}
 sensitivity_summary_table <- data.frame(
@@ -303,6 +317,8 @@ for(i in 1 : l){ # Is there an easier way to do this?
 ```
 
 The grid is easiest to read as a contour plot. Each contour line connects combinations of $E_0$ and $\sigma_E$ that produce the same risk-neutral PD after the model solves again for $V_0$ and $\sigma_V$.
+
+<!-- result: probability-contours -->
 
 ```{r}
 #| label: fig-tpodaafoteatzatvoeacv
@@ -434,6 +450,8 @@ for(i in 1 : l){ # Is there an easier way to do this?
   for(j in 1 : l){
     p_E_se[i,j] <- mapply(pd, x.E[i], x.se[j], rf, TT, D) } }
 ```
+
+<!-- result: interactive-probabilities -->
 
 ```{r}
 #| label: fig-tpodaafoteatzatvoeaiv

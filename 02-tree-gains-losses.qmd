@@ -16,6 +16,8 @@ The main lesson is that a modern model becomes useful only after it improves the
 
 The same questions can be turned into an analyst checklist. In this chapter, the checklist has a specific interpretation. XGBoost is useful as a challenger because it tests whether nonlinear segmentation improves the credit policy. The model becomes a candidate for production only if the evidence is strong across several dimensions at the same time. Those dimensions are ranking, probability quality, cutoff behavior, economic payoff, and explainability.
 
+<!-- result: governance -->
+
 ```{r tree-governance-checklist}
 tree_governance_checklist <- data.frame(
   Check = c(

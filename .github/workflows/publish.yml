@@ -73,11 +73,20 @@ jobs:
             "tidyr",
             "vembedr",
             "viridis",
+            "xml2",
+            "yaml",
+            "codetools",
             "xgboost"
           ))
 
       - name: Render book
         run: quarto render
+
+      - name: Test R downloads in isolated sessions
+        run: Rscript --vanilla tools/check-downloads.R
+
+      - name: Test editable examples
+        run: Rscript --vanilla tools/check-inputs.R
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4

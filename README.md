@@ -1,6 +1,6 @@
-# Credit Risk with R
+# Credit Risk Modeling with R
 
-This repository contains the source files for **Credit Risk with R**, a Quarto book by Dr. Martin Lozano. The book develops credit-risk models with reproducible R code, numerical examples, tables, and graphics.
+This repository contains the source files for **Credit Risk Modeling with R**, a Quarto book by Dr. Martin Lozano. The book develops credit-risk models with reproducible R code, numerical examples, tables, and graphics.
 
 Published site: <https://mlozanoqf.github.io/tutorial_arf/>
 
@@ -13,6 +13,11 @@ The current version focuses on:
 - Structural credit risk with the Merton model, risk-neutral valuation, and model-implied default probabilities
 - Credit spreads, corporate bond valuation, and CDS valuation in discrete time
 - Portfolio credit risk with Gaussian copulas, t-copulas, correlated defaults, portfolio losses, Credit VaR, expected shortfall, and economic capital
+- Climate scenarios, sector exposures and portfolio losses using public NGFS snapshots
+
+## Reproduce a Result
+
+On the published site, choose **Download R Code** beside a result or **Download All Chapter Results** under a chapter title. Open the `.R` file in a fresh RStudio session and press **Source**. Change the inputs and source it again. Chapter scripts have RStudio outline sections with prerequisites. Use a current R installation with internet access for CRAN packages and public data. Git, Quarto and a local checkout are unnecessary for this workflow.
 
 ## Book Structure
 
@@ -22,6 +27,7 @@ The current version focuses on:
 - `02-merton.qmd`: the Merton model
 - `04-credit-spreads-cds.qmd`: credit spreads and CDS valuation
 - `03-gaussian-copula.qmd`: copula models for portfolio credit risk
+- `06-climate-credit-risk.qmd`: climate credit risk
 - `references.qmd`: references
 
 The book configuration lives in `_quarto.yml`.
@@ -31,6 +37,7 @@ The book configuration lives in `_quarto.yml`.
 - `R/`: helper scripts for data preparation, model estimation, formatting, and chapter setup
 - `loan_data_*.rds`: loan data used in the credit-scoring chapters
 - `_book/`: generated HTML output created by `quarto render`
+- `tools/`: [R download generator, inventory rules and tests](tools/README.md)
 - `.github/workflows/publish.yml`: GitHub Actions workflow for rendering and deploying the book to GitHub Pages
 - `styles.css` and `*.html` partials: custom layout, navigation, progress, and page behavior
 - `_extensions/quarto-ext/fontawesome/`: local Quarto extension used for icons
@@ -69,6 +76,7 @@ The GitHub Actions workflow installs the R packages needed for deployment. For l
 - `vembedr`
 - `viridis`
 - `xgboost`
+- `xml2`, `yaml`, `codetools` for the download generator
 
 ## Publication
 
@@ -79,8 +87,8 @@ Pushing to `main` triggers `.github/workflows/publish.yml`. The workflow:
 3. Installs R 4.5.2.
 4. Installs the required R packages.
 5. Runs `quarto render`.
-6. Uploads `_book/` as a GitHub Pages artifact.
-7. Deploys the artifact to GitHub Pages.
+6. Tests generated R scripts in clean sessions and checks editable examples.
+7. Uploads `_book/` as a GitHub Pages artifact and deploys it.
 
 ## Maintenance Notes
 

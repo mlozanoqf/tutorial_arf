@@ -23,6 +23,8 @@ We have `r format(nrow(dat), big.mark = ",")` observations in `dat`. The code ab
 
 The next table checks whether `train` and `test` preserve the basic default proportions in `dat`.
 
+<!-- result: split-proportions -->
+
 ```{r}
 # Combine data into a list for processing
 data_list <- list(dat = dat$loan_st, train = train$loan_st, test = test$loan_st)
@@ -66,6 +68,8 @@ The dependent variable in logistic regression remains binary. In the data, `loan
 
 We estimate the age model with `glm()`.
 
+<!-- result: age-model -->
+
 ```{r logi_age estimation}
 # Fitting a simple logistic model.
 logi_age <- glm(loan_st ~ age, family = "binomial", data = train)
@@ -73,6 +77,8 @@ logi_age
 ```
 
 The next calculations extract the estimated coefficients and reproduce the age-specific probabilities used in the explanation and figure below.
+
+<!-- result: age-model-probabilities@age_pd_18+age_pd_60 -->
 
 ```{r Age model teaching values}
 age_example_18 <- 18
@@ -116,6 +122,8 @@ $p = \frac{\exp(`r fmt_num(age_logit_60, 5)`)}{1 + \exp(`r fmt_num(age_logit_60,
 The default probability estimates at ages 18 and 60 are very close. The model therefore generates little separation in predicted default risk, even when evaluated over a wide age range. This is an early warning that age alone is a weak predictor for this credit scoring problem.
 
 The next figure shows the logistic regression model's output. The training data contain ages from `r fmt_num(age_min_train, 0)` to `r fmt_num(age_max_train, 0)`. The model maps those two endpoints to predicted default probabilities of `r fmt_pct(age_pd_min_train, 2)` and `r fmt_pct(age_pd_max_train, 2)`, respectively. The dotted indicators in the figure mark those two observed age limits and their corresponding probabilities.
+
+<!-- result: age-sigmoid -->
 
 ```{r}
 #| label: fig-scolcam
@@ -201,6 +209,8 @@ The AIC value of the age model (`r format(round(aic_age), big.mark = ",")`) is u
 
 The next candidate uses the interest rate as the only predictor of `loan_st`. At this stage we are still estimating models on the training set, before evaluating test-set predictions.
 
+<!-- result: interest-model -->
+
 ```{r logi_int estimation}
 # Build a glm model with variable interest rate as a predictor.
 logi_int <- glm(formula = loan_st ~ int, family = "binomial", data = train)
@@ -212,6 +222,8 @@ aic_int <- AIC(logi_int)
 The AIC is lower (`r format(round(aic_int), big.mark = ",")` versus `r format(round(aic_age), big.mark = ",")`), so this model has a better in-sample fit-parsimony trade-off than the age-only model.
 
 Single-predictor models are useful for teaching, but they are too limited for a serious credit score. The `logi_multi` model adds age, interest rate, grade, loan amount, and annual income. We also use `summary()` to inspect more of the estimation output.
+
+<!-- result: multifactor-summary -->
 
 ```{r logi_multi estimation}
 # Multiple variables in a logistic regression model.
@@ -233,6 +245,8 @@ $$
 $$
 
 An odds ratio above 1 means higher odds of default, and an odds ratio below 1 means lower odds of default. The 95% interval helps us see whether the odds ratio is clearly different from 1. If the interval contains 1, the estimated direction is statistically unclear at the usual 5% level.
+
+<!-- result: odds-ratios -->
 
 ```{r Odds ratios for the multi-factor model}
 multi_summary <- summary(logi_multi)$coefficients
@@ -316,6 +330,8 @@ Age also changes interpretation once the model includes more credit information.
 Statistical significance is an interpretation signal, while predictive usefulness still needs out-of-sample evaluation. The coefficient table explains how the fitted model relates predictors to default odds in the training data. The next section checks whether the resulting predicted probabilities are useful on the test set, and later sections translate those probabilities into cutoff rules, bad rates, ROC/AUC, and bank payoff.
 
 The next model uses all predictors available in the teaching dataset. We call it `logi_full` because it is the most complete candidate in this chapter. The purpose is to create a richer score before moving to the test-set evaluation, cutoff rules, bad rates, and bank strategy.
+
+<!-- result: model-aic -->
 
 ```{r logi_full estimation}
 # Logistic regression model using all available predictors in the data set.

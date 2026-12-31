@@ -41,19 +41,17 @@ $$
 
 The R code applies the same rule.
 
-```{r}
-one_firm_sims <- 100000
-one_firm_threshold <- qnorm(0.15)
+<!-- result: one-firm-simulation@one_firm_simulated_pd_from_code -->
 
-set.seed(130575)
-one_firm_x <- rnorm(one_firm_sims)
-one_firm_default <- one_firm_x <= one_firm_threshold
+```{r}
 one_firm_simulated_pd_from_code <- mean(one_firm_default)
 ```
 
 The object `one_firm_default` is a TRUE/FALSE vector. R treats TRUE as 1 and FALSE as 0 when it computes a mean, so `mean(one_firm_default)` is the fraction of simulations in which the firm defaults.
 
 With a finite number of random draws, the simulated PD lands close to `r fmt_pct(one_firm_pd, 2)`. That is the first sanity check. The simulation rule preserves the marginal PD before we link this firm to other firms.
+
+<!-- result: one-firm-check -->
 
 ```{r}
 kable(
@@ -64,6 +62,8 @@ kable(
 ```
 
 In the figure, each simulated value of $X_i$ is a possible credit state for the firm. Lower values are weaker credit states. The firm defaults by year 5 when the simulated value falls to the left of the threshold.
+
+<!-- result: one-firm-histogram -->
 
 ```{r}
 #| label: fig-one-firm-marginal-default-check

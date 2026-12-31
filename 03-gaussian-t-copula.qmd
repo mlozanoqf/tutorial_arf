@@ -141,6 +141,8 @@ colnames(tcopula_count_matrix) <- names(tcopula_results)
 
 The comparison below keeps the 5-year PD at `r fmt_pct(tcopula_pd, 2)`, the copula correlation at `r fmt_num(tcopula_rho, 1)`, the same 10 firms, the same total exposure, and the same recovery rate. The only change is the copula tail shape.
 
+<!-- result: copula-default-clustering -->
+
 ```{r}
 kable(
   tcopula_default_table,
@@ -156,6 +158,8 @@ For example, the probability of five or more defaults rises from `r fmt_pct(tcop
 
 The same default simulations can be translated into losses using the portfolio loss formula from the previous section.
 
+<!-- result: copula-losses -->
+
 ```{r}
 kable(
   tcopula_loss_table,
@@ -166,6 +170,8 @@ kable(
 ```
 
 Expected loss remains anchored by PD, EAD, and LGD. Tail loss responds to the co-default model. This ten-firm portfolio has coarse $6 million loss steps, so VaR can land on the same step for two copulas. Expected shortfall is a useful companion because it averages the losses beyond the percentile.
+
+<!-- result: copula-default-counts -->
 
 ```{r}
 #| label: fig-gaussian-vs-t-default-counts

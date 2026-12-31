@@ -90,18 +90,20 @@ $$
 \end{bmatrix}.
 $$
 
+<!-- result: two-firm-simulation -->
+
 ```{r}
-rho <- 0.2
+rho <- hull_example_247_rho
 sigma <- matrix(c(1, rho, rho, 1), nrow = 2)
 
 set.seed(130575)
 credit_state <- MASS::mvrnorm(
-  n = 100000,
+  n = two_firm_sims,
   mu = c(0, 0),
   Sigma = sigma
 )
 
-threshold <- qnorm(0.15)
+threshold <- two_firm_threshold
 default_a <- credit_state[, 1] <= threshold
 default_b <- credit_state[, 2] <= threshold
 
@@ -127,6 +129,8 @@ knitr::kable(
 
 The first two probabilities check the marginal PDs. The third probability is the joint default probability. That is where the shared-shock assumption becomes visible.
 
+<!-- result: two-firm-check -->
+
 ```{r}
 kable(
   two_firm_table,
@@ -148,6 +152,8 @@ The marginal probabilities $P(A)$ and $P(B)$ remain close to `r fmt_pct(two_firm
 The scatter plots show the same mechanism and widen the comparison to negative and positive correlations. Each dot is one simulated pair $(X_A,X_B)$, meaning one credit scenario for the two firms. A firm defaults when its credit-state score is below the threshold. The lower-left region is the joint-default region. Negative correlations are included here because the two-firm case can support them and they make the mechanics visible. Positive correlation makes weak credit states arrive together more often.
 
 The negative-correlation panels are useful for learning because they show the opposite of default clustering. In larger portfolio applications, the correlation matrix must remain internally consistent, and credit portfolios are usually dominated by positive common shocks such as recessions, sector stress, and funding pressure. For that reason, the portfolio sections focus on nonnegative dependence.
+
+<!-- result: two-firm-scatter -->
 
 ```{r}
 #| label: fig-two-firm-copula-scatter
